@@ -1,0 +1,184 @@
+// Domain config, fallback sample notes & pure Markdown/text utilities
+export const CONFIG = {
+  owner: 'ajaypaswanajaypaswan845-lab',
+  repo: 'ajaypaswanajaypaswan845-lab.github.io',
+  titlelessMarker: '·'
+};
+
+export const FALLBACK_NOTES = [
+  {
+    number: 3,
+    title: '为什么我建了这个极简思考空间',
+    body: '大多数笔记工具最后都变成了“只进不出的档案馆”，而传统博客又太端着，导致 90% 的真实想法死在草稿箱里。\n\n## 这个页面的三个原则\n\n- **零起手阻力**：有标题就是成型长文，没标题就是随手一条碎片（见 #1）。\n- **允许想法活着生长**：不追求一次写完美，过两周有新认知，直接在底部补一条「追记」。\n- **日常沉淀，顺便吸引同频的人**：把真实的思考切片摊开，见 #2 的判断。\n\n## 横向叠层阅读\n\n点击正文里的 #1 或 #2，新笔记会在右侧像桌上的卡片一样横向叠开，悬停就能先预览。',
+    labels: [{ name: 'featured' }, { name: 'thinking' }],
+    created_at: '2026-12-08T05:30:00Z',
+    comments: 1,
+    _fallbackComments: [
+      {
+        id: 101,
+        body: '追记：以后读旧笔记有了新想法，不用重写原文，直接在这里补一条带时间的追记，把思考演变的过程留下来。',
+        created_at: '2026-12-08T05:40:00Z'
+      }
+    ]
+  },
+  {
+    number: 2,
+    title: '·',
+    body: '> 真正稀缺的不是信息，而是一个活生生的大脑在具体问题面前怎么下判断。\n\n在 AI 两秒就能吐出工整总结的时代，公开笔记唯一不可替代的价值，是带着现场感的踩坑过程、经过过滤的审美，以及敢下结论的锐度。延伸思考见 #3。',
+    labels: [{ name: 'quote' }, { name: 'thinking' }],
+    created_at: '2026-12-08T05:15:00Z',
+    comments: 0
+  },
+  {
+    number: 1,
+    title: '·',
+    body: '今天最大的体会：好工具不应该逼你先想清楚分类和标题，应该让你在灵感还滚烫的那十秒里先落下来，结构是回头整理时自然浮现的。',
+    labels: [{ name: 'log' }],
+    created_at: '2026-12-08T04:50:00Z',
+    comments: 0
+  }
+];
+
+export function escapeHtml(s) {
+  return String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+export function formatDate(iso) {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function formatDateTime(iso) {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return `${formatDate(iso)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+export function analyzeNote(note) {
+  const body = (note.body || '').trim();
+  const rawTitle = (note.title || '').trim();
+  const isTitleless = !rawTitle || rawTitle === CONFIG.titlelessMarker;
+  const quoteLines = body
+    .split('\n')
+    .filter((l) => l.trim().startsWith('>'))
+    .map((l) => l.replace(/^>\s?/, '').trim());
+  const firstQuote = quoteLines.length ? quoteLines.join(' ') : '';
+  const nonQuoteText = body
+    .split('\n')
+    .filter((l) => !l.trim().startsWith('>'))
+    .join('\n')
+    .trim();
+  const labels = (note.labels || []).map((l) => (typeof l === 'string' ? l : l.name));
+  const isFeatured = labels.includes('featured');
+  const plain = body
+    .replace(/```[\s\S]*?```/g, '')
+    .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/[#>*`~_-]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  let maturity = 'spark';
+  if (isFeatured || (!isTitleless && (plain.length > 180 || /^#{1,3}\s/m.test(body)))) {
+    maturity = 'essay';
+  } else if (firstQuote || (note.comments && note.comments > 0) || plain.length > 130 || !isTitleless) {
+    maturity = 'growing';
+  }
+  const displayTitle = isTitleless ? plain.slice(0, 32) + (plain.length > 32 ? '…' : '') : rawTitle;
+  return { isTitleless, maturity, plain, firstQuote, nonQuoteText, labels, isFeatured, displayTitle };
+}
+
+export function renderMarkdown(md, allNotes = []) {
+  if (!md) return '';
+  const codeBlocks = [];
+  let text = md.replace(/\r\n/g, '\n');
+  text = text.replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => {
+    const idx = codeBlocks.length;
+    codeBlocks.push(`<pre><code>${escapeHtml(code.trimEnd())}</code></pre>`);
+    return `@@CODEBLOCK_${idx}@@`;
+  });
+
+  const lines = text.split('\n');
+  let html = [], inUl = false, inOl = false, inQuote = false, quoteBuf = [];
+  function flushLists() {
+    if (inUl) { html.push('</ul>'); inUl = false; }
+    if (inOl) { html.push('</ol>'); inOl = false; }
+  }
+  function flushQuote() {
+    if (inQuote) {
+      html.push(`<blockquote>${quoteBuf.map(inlineFormat).join('<br />')}</blockquote>`);
+      quoteBuf = [];
+      inQuote = false;
+    }
+  }
+  function inlineFormat(s) {
+    let out = escapeHtml(s);
+    out = out.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, '<img src="$2" alt="$1" loading="lazy" />');
+    out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
+    out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    out = out.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+    out = out.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+    out = out.replace(/(?:\[\[#(\d+)\]\]|(?<![A-Za-z0-9&])#(\d+)\b)/g, (m, g1, g2) => {
+      const num = g1 || g2;
+      if (!allNotes.some((n) => String(n.number) === String(num))) return m;
+      return `<button type="button" class="note-ref" data-ref-note="${num}">#${num}</button>`;
+    });
+    return out;
+  }
+
+  for (let i = 0; i < lines.length; i++) {
+    const trimmed = lines[i].trim();
+    if (!trimmed) { flushLists(); flushQuote(); continue; }
+    if (/^@@CODEBLOCK_(\d+)@@$/.test(trimmed)) {
+      flushLists(); flushQuote();
+      html.push(codeBlocks[Number(trimmed.match(/^@@CODEBLOCK_(\d+)@@$/)[1])]);
+      continue;
+    }
+    if (/^---+$/.test(trimmed)) { flushLists(); flushQuote(); html.push('<hr />'); continue; }
+    const hMatch = trimmed.match(/^(#{1,3})\s+(.+)$/);
+    if (hMatch) {
+      flushLists(); flushQuote();
+      html.push(`<h${hMatch[1].length}>${inlineFormat(hMatch[2])}</h${hMatch[1].length}>`);
+      continue;
+    }
+    const qMatch = trimmed.match(/^>\s?(.*)$/);
+    if (qMatch) { flushLists(); inQuote = true; quoteBuf.push(qMatch[1]); continue; }
+    else { flushQuote(); }
+
+    const ulMatch = trimmed.match(/^[-*]\s+(.+)$/);
+    if (ulMatch) {
+      if (inOl) { html.push('</ol>'); inOl = false; }
+      if (!inUl) { html.push('<ul>'); inUl = true; }
+      html.push(`<li>${inlineFormat(ulMatch[1])}</li>`);
+      continue;
+    }
+    const olMatch = trimmed.match(/^\d+\.\s+(.+)$/);
+    if (olMatch) {
+      if (inUl) { html.push('</ul>'); inUl = false; }
+      if (!inOl) { html.push('<ol>'); inOl = true; }
+      html.push(`<li>${inlineFormat(olMatch[1])}</li>`);
+      continue;
+    }
+    flushLists();
+    html.push(`<p>${inlineFormat(trimmed)}</p>`);
+  }
+  flushLists(); flushQuote();
+  return html.join('\n');
+}
+
+export function buildHitSnippet(text, query) {
+  if (!query) return '';
+  const idx = text.toLowerCase().indexOf(query.toLowerCase());
+  if (idx === -1) return '';
+  const start = Math.max(0, idx - 32);
+  const end = Math.min(text.length, idx + query.length + 52);
+  const slice = (start > 0 ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
+  const re = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+  return escapeHtml(slice).replace(re, '<mark class="hit">$1</mark>');
+}
