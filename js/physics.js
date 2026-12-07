@@ -1,4 +1,4 @@
-// Memory-Optimized Physics Engine (Zero Full-Screen Canvas, Cached Layout Rects, Blob Quote Cards)
+// Memory-Optimized Physics Engine + Letterpress Quote Card (3 Paper Stocks + Blob Copy)
 export function prefersReducedMotion() {
   return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
@@ -32,7 +32,7 @@ export function stepSpring(s, dt) {
   return Math.abs(s.value - s.target) > 0.08 || Math.abs(s.velocity) > 0.08;
 }
 
-// 0. Zero-Canvas Lightweight Pen-Tip Spotlight (220px GPU div, 2.5s idle sleep, ~0 MB VRAM)
+// 0. Zero-Canvas Lightweight Pen-Tip Spotlight (220px GPU div, 2.5s idle sleep)
 export function initPenSpotlight(spotEl) {
   if (!spotEl) return;
   let lastX = -9999, lastY = -9999;
@@ -52,7 +52,6 @@ export function initPenSpotlight(spotEl) {
     if (!rafId) {
       rafId = requestAnimationFrame(() => {
         spotEl.style.transform = `translate3d(${pendingX}px, ${pendingY}px, 0)`;
-        // Keep the 24px dot pattern phase-locked to the viewport grid
         spotEl.style.backgroundPosition = `${-(pendingX - 110) % 24}px ${-(pendingY - 110) % 24}px`;
         rafId = null;
       });
@@ -154,7 +153,7 @@ export function hideHoverPlate(plateEl) {
   plateInit = false;
 }
 
-// 3. Dock Icon Proximity Magnification (Caches button centers on mouseenter -> ZERO layout thrash)
+// 3. Dock Icon Proximity Magnification (Cached centers -> zero layout thrash)
 export function initDockPhysics(iconsBox) {
   if (!iconsBox) return;
   let cachedButtons = [];
@@ -437,14 +436,19 @@ export function flashKeycapHUD(hudEl, label) {
   keycapTimer = setTimeout(() => hudEl.classList.remove('show'), 540);
 }
 
-// 10. Transient Offscreen Canvas Quote Card -> Blob URL (releases memory immediately via revokeObjectURL)
-export function renderQuoteCardBlobUrl(quoteText, title, dateStr) {
+// 10. Craig Mod Letterpress Quote Card (3 Paper Stocks: cream / charcoal / warmgray -> { blob, url })
+export function renderQuoteCardAsset(quoteText, noteNum, dateStr, stock = 'cream') {
   return new Promise((resolve) => {
-    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const stocks = {
+      cream:    { bg: '#FAF8F3', ink: '#161614', muted: '#85827A', rule: 'rgba(22,22,20,0.16)', frame: 'rgba(22,22,20,0.09)', pattern: 'dots', patColor: 'rgba(22,22,20,0.065)' },
+      charcoal: { bg: '#111113', ink: '#F0EFEA', muted: '#7A7A82', rule: 'rgba(240,239,234,0.22)', frame: 'rgba(240,239,234,0.10)', pattern: 'grid', patColor: 'rgba(240,239,234,0.045)' },
+      warmgray: { bg: '#EAE7E0', ink: '#1A1917', muted: '#726F67', rule: 'rgba(26,25,23,0.20)', frame: 'rgba(26,25,23,0.11)', pattern: 'lines', patColor: 'rgba(26,25,23,0.045)' }
+    };
+    const p = stocks[stock] || stocks.cream;
     const canvas = document.createElement('canvas');
-    const W = 880, padX = 76, maxW = W - padX * 2;
+    const W = 920, padX = 84, maxW = W - padX * 2;
     const ctx = canvas.getContext('2d');
-    ctx.font = '400 30px "Newsreader", "Songti SC", Georgia, serif';
+    ctx.font = '400 31px "Newsreader", "Songti SC", Georgia, serif';
 
     const lines = [];
     let line = '';
@@ -456,40 +460,68 @@ export function renderQuoteCardBlobUrl(quoteText, title, dateStr) {
     }
     if (line) lines.push(line);
 
-    const lineH = 50;
-    const H = Math.max(420, 220 + lines.length * lineH);
+    const lineH = 52;
+    const H = Math.max(460, 260 + lines.length * lineH);
     canvas.width = W; canvas.height = H;
 
-    ctx.fillStyle = isDark ? '#0A0A0B' : '#FAF9F5';
+    // Paper Base
+    ctx.fillStyle = p.bg;
     ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(17,17,17,0.06)';
-    for (let y = 24; y < H; y += 28) {
-      for (let x = 24; x < W; x += 28) { ctx.fillRect(x, y, 1.5, 1.5); }
+
+    // Paper Stock Pattern
+    if (p.pattern === 'dots') {
+      ctx.fillStyle = p.patColor;
+      for (let y = 26; y < H; y += 26) for (let x = 26; x < W; x += 26) ctx.fillRect(x, y, 1.5, 1.5);
+    } else if (p.pattern === 'grid') {
+      ctx.strokeStyle = p.patColor;
+      ctx.lineWidth = 1;
+      for (let x = 32; x < W; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 32; y < H; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    } else {
+      ctx.strokeStyle = p.patColor;
+      ctx.lineWidth = 1;
+      for (let y = 136; y < H - 100; y += lineH) { ctx.beginPath(); ctx.moveTo(padX, y); ctx.lineTo(W - padX, y); ctx.stroke(); }
     }
-    ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)';
-    ctx.strokeRect(24, 24, W - 48, H - 48);
-    ctx.fillStyle = isDark ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.18)';
-    ctx.fillRect(padX - 22, 98, 2, lines.length * lineH - 12);
 
-    ctx.fillStyle = isDark ? '#F2F2F2' : '#111111';
-    ctx.font = '400 30px "Newsreader", "Songti SC", Georgia, serif';
-    lines.forEach((l, i) => ctx.fillText(l, padX, 130 + i * lineH));
+    // Letterpress Border Frame
+    ctx.strokeStyle = p.frame;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(26, 26, W - 52, H - 52);
 
-    ctx.fillStyle = isDark ? '#7A7A84' : '#8A8A8E';
-    ctx.font = '400 16px "JetBrains Mono", monospace';
-    ctx.fillText(`${title || 'Notes'}  ·  ${dateStr}`, padX, H - 56);
+    // Top Colophon (No.02 · Date)
+    const numStr = `No.${String(noteNum || 1).padStart(2, '0')}`;
+    ctx.fillStyle = p.muted;
+    ctx.font = '400 15px "JetBrains Mono", monospace';
+    ctx.fillText(numStr, padX, 74);
+    const dw = ctx.measureText(dateStr).width;
+    ctx.fillText(dateStr, W - padX - dw, 74);
+
+    // Quote Vertical Rule
+    ctx.fillStyle = p.rule;
+    ctx.fillRect(padX - 24, 122, 2, Math.max(40, lines.length * lineH - 12));
+
+    // Quote Body
+    ctx.fillStyle = p.ink;
+    ctx.font = '400 31px "Newsreader", "Songti SC", Georgia, serif';
+    lines.forEach((l, i) => ctx.fillText(l, padX, 154 + i * lineH));
+
+    // Bottom Colophon
+    ctx.fillStyle = p.muted;
+    ctx.font = 'italic 400 18px "Newsreader", Georgia, serif';
+    ctx.fillText('working in public', padX, H - 58);
+    ctx.font = '400 14px "JetBrains Mono", monospace';
     const host = 'ajaypaswanajaypaswan845-lab.github.io';
-    ctx.fillText(host, W - padX - ctx.measureText(host).width, H - 56);
+    ctx.fillText(host, W - padX - ctx.measureText(host).width, H - 58);
 
     if (canvas.toBlob) {
       canvas.toBlob((blob) => {
-        canvas.width = 0; canvas.height = 0; // immediately free backing store
-        resolve(blob ? URL.createObjectURL(blob) : '');
+        canvas.width = 0; canvas.height = 0;
+        resolve({ blob, url: blob ? URL.createObjectURL(blob) : '' });
       }, 'image/png');
     } else {
       const url = canvas.toDataURL('image/png');
       canvas.width = 0; canvas.height = 0;
-      resolve(url);
+      resolve({ blob: null, url });
     }
   });
 }

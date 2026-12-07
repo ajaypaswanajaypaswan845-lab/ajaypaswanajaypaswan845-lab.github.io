@@ -1,10 +1,11 @@
-// Main Application Orchestrator — Memory & Performance Optimized (Zero-Canvas, IntersectionObserver, Cached Rects, Revokable Blobs)
+// Main Application Orchestrator — V9 Editorial Sanctuary, Digital Patina, Letterpress Cards & Reliable Keyboard/Clipboard
 import {
   CONFIG,
   FALLBACK_NOTES,
   escapeHtml,
   formatDate,
   formatDateTime,
+  formatElapsedSpan,
   analyzeNote,
   renderMarkdown,
   buildHitSnippet
@@ -44,7 +45,7 @@ import {
   transitionThemeFromPoint,
   morphButtonText,
   flashKeycapHUD,
-  renderQuoteCardBlobUrl
+  renderQuoteCardAsset
 } from './physics.js';
 import {
   storageGet,
@@ -60,21 +61,36 @@ import {
   verifyGithubToken
 } from './github.js';
 
+function loadSessionReadSet() {
+  try {
+    const raw = sessionStorage.getItem('notes_session_read');
+    return new Set(raw ? JSON.parse(raw) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveSessionReadSet(set) {
+  try { sessionStorage.setItem('notes_session_read', JSON.stringify(Array.from(set))); } catch {}
+}
+
 const state = {
   notes: [],
-  commentsCache: new Map(), // Bounded LRU-lite (max 20)
+  commentsCache: new Map(),
   maturityFilter: 'all',
   activeTag: null,
   searchQuery: '',
   monographMode: false,
   paneStack: [],
   focusedPaneIdx: 0,
-  sessionReadNotes: new Set(),
+  sessionReadNotes: loadSessionReadSet(),
   liftedNoteNum: null,
   liftedOriginRect: null,
   editingNoteNumber: null,
   selectedQuoteText: '',
   selectedQuoteSourceNum: null,
+  activeQuoteStock: 'cream',
+  activeQuoteBlob: null,
   activeQuoteBlobUrl: '',
   token: ''
 };
@@ -90,23 +106,32 @@ function showToast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
 }
 
+// Rock-solid Clipboard Copy with textarea + execCommand fallback for restricted iframes/browsers
 async function copyText(text, label = '已复制', silent = false) {
+  let ok = false;
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       await navigator.clipboard.writeText(text);
-      if (!silent) showToast(label);
-      return true;
+      ok = true;
     }
   } catch {}
-  const ta = document.createElement('textarea');
-  ta.value = text;
-  ta.style.position = 'fixed';
-  ta.style.opacity = '0';
-  document.body.appendChild(ta);
-  ta.select();
-  let ok = false;
-  try { document.execCommand('copy'); ok = true; if (!silent) showToast(label); } catch { if (!silent) showToast('复制失败'); }
-  document.body.removeChild(ta);
+
+  if (!ok) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-9999px';
+    ta.style.left = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    document.body.removeChild(ta);
+  }
+  if (!silent) showToast(ok ? label : '复制受限，请手动复制');
   return ok;
 }
 
@@ -123,6 +148,7 @@ function revokeQuoteBlob() {
     try { URL.revokeObjectURL(state.activeQuoteBlobUrl); } catch {}
   }
   state.activeQuoteBlobUrl = '';
+  state.activeQuoteBlob = null;
   const img = $('quoteCardImg');
   const dl = $('downloadQuoteCardBtn');
   if (img) img.removeAttribute('src');
@@ -188,7 +214,7 @@ function getFilteredNotes() {
 }
 
 /* ============================================
-   VERNIER CALIPER (CACHED COORDS + INTERSECTION OBSERVER MERCURY)
+   VERNIER CALIPER + INTERSECTION OBSERVER MERCURY
    ============================================ */
 let lastVernierIdx = -1;
 let mercuryObserver = null;
@@ -233,10 +259,7 @@ function renderVernierRail(filtered) {
   let cachedY = [];
 
   rail.onmouseenter = () => {
-    cachedY = ticks.map((t) => {
-      const r = t.getBoundingClientRect();
-      return r.top + r.height / 2;
-    });
+    cachedY = ticks.map((t) => { const r = t.getBoundingClientRect(); return r.top + r.height / 2; });
   };
 
   rail.onmousemove = (e) => {
@@ -336,13 +359,15 @@ function renderFeed(flipNewNoteNum = null) {
     const info = analyzeNote(note);
     const visibleTags = info.labels.filter((l) => l !== 'featured');
     const hitHtml = q ? buildHitSnippet(info.plain, q) : '';
-    const dateMeta = `${formatDate(note.created_at)}${note.comments ? ` · ${note.comments}` : ''}`;
+    const freshDot = info.freshInk ? `<span class="fresh-ink-dot" title="24小时内更新"></span>` : '';
+    const dateMeta = `${freshDot}${formatDate(note.created_at)}${note.comments ? ` · ${note.comments}` : ''}`;
+    const pencil = state.sessionReadNotes.has(note.number) ? `<span class="pencil-mark" title="本次会话已读"></span>` : '';
 
     let innerHtml = '';
     if (!info.isTitleless) {
       innerHtml = `
         <div class="entry-top">
-          <h2 class="entry-title">${escapeHtml(note.title)}</h2>
+          <h2 class="entry-title">${pencil}${escapeHtml(note.title)}</h2>
           <span class="entry-date">${dateMeta}</span>
         </div>
         <div class="entry-excerpt">${hitHtml || escapeHtml(info.plain.slice(0, 118))}</div>
@@ -350,7 +375,7 @@ function renderFeed(flipNewNoteNum = null) {
     } else if (info.firstQuote) {
       innerHtml = `
         <div class="entry-top">
-          <div class="entry-quote">${escapeHtml(info.firstQuote)}</div>
+          <div class="entry-quote">${pencil}${escapeHtml(info.firstQuote)}</div>
           <span class="entry-date">${dateMeta}</span>
         </div>
         ${info.nonQuoteText ? `<div class="entry-excerpt" style="color:var(--ink-soft);">${hitHtml || escapeHtml(info.nonQuoteText.slice(0, 140))}</div>` : ''}
@@ -358,7 +383,7 @@ function renderFeed(flipNewNoteNum = null) {
     } else {
       innerHtml = `
         <div class="entry-top">
-          <p class="entry-spark">${hitHtml || escapeHtml(info.plain)}</p>
+          <p class="entry-spark">${pencil}${hitHtml || escapeHtml(info.plain)}</p>
           <span class="entry-date">${dateMeta}</span>
         </div>
       `;
@@ -407,7 +432,7 @@ function pulseOpenPaneIfPresent(targetNum) {
   setTimeout(() => targetPane.classList.remove('pane-pulse'), 450);
 }
 
-// Single Event-Delegated Wiring on #mainFeed (zero per-item closure accumulation)
+// Event-Delegated Wiring on #mainFeed
 function setupFeedDelegation() {
   const feed = $('mainFeed');
   let lastHoveredRow = null;
@@ -515,13 +540,32 @@ function triggerReturnPulse(noteNum) {
   setTimeout(() => row.classList.remove('return-pulse'), 900);
 }
 
+// Path Breadcrumb (#3 → #2 → #1)
+function renderPathTrail() {
+  const trail = $('pathTrail');
+  if (!trail) return;
+  if (state.paneStack.length < 2) {
+    trail.classList.remove('visible');
+    trail.innerHTML = '';
+    return;
+  }
+  trail.innerHTML = state.paneStack.map((num, idx) => {
+    const active = idx === state.focusedPaneIdx ? 'active' : '';
+    const arrow = idx < state.paneStack.length - 1 ? `<span class="trail-arrow">→</span>` : '';
+    return `<button class="trail-node ${active}" data-trail-idx="${idx}">#${num}</button>${arrow}`;
+  }).join('');
+  trail.classList.add('visible');
+}
+
 function focusStackedPane(idx) {
   const ws = $('stackWorkspace');
   if (!ws || idx < 0 || idx >= state.paneStack.length) return;
   state.focusedPaneIdx = idx;
+  document.body.classList.remove('reading-sanctuary');
   ws.querySelectorAll('.pane').forEach((p) => {
     p.classList.toggle('focused-pane', Number(p.getAttribute('data-pane-idx')) === idx);
   });
+  renderPathTrail();
   const target = ws.querySelector(`.pane[data-pane-idx="${idx}"]`);
   if (target) {
     target.scrollIntoView({ behavior: 'smooth', inline: 'start' });
@@ -529,10 +573,18 @@ function focusStackedPane(idx) {
   }
 }
 
+function markSessionRead(noteNum) {
+  if (!state.sessionReadNotes.has(noteNum)) {
+    state.sessionReadNotes.add(noteNum);
+    saveSessionReadSet(state.sessionReadNotes);
+  }
+}
+
 function openNoteInStack(noteNum, fromPaneIdx, originRect = null) {
   if (!state.notes.some((n) => n.number === noteNum)) return;
   hideSelectionChip();
-  state.sessionReadNotes.add(noteNum);
+  document.body.classList.remove('reading-sanctuary');
+  markSessionRead(noteNum);
   const isFreshOpen = fromPaneIdx === -1;
 
   if (isFreshOpen) {
@@ -557,6 +609,7 @@ function closeStack(instant = false) {
   if (!state.paneStack.length) return;
   hideSelectionChip();
   hideInertialPopoverNow($('hoverPopover'));
+  document.body.classList.remove('reading-sanctuary');
   const returnNum = state.paneStack[state.focusedPaneIdx] ?? state.liftedNoteNum;
   const ws = $('stackWorkspace');
   const firstPane = ws.querySelector('.pane[data-pane-idx="0"]');
@@ -566,6 +619,7 @@ function closeStack(instant = false) {
   playPaperSettle();
   state.paneStack = [];
   state.focusedPaneIdx = 0;
+  renderPathTrail();
   document.body.classList.remove('stack-open');
   $('stackBackdrop').classList.remove('open');
 
@@ -575,6 +629,7 @@ function closeStack(instant = false) {
     ws.innerHTML = '';
     setLiftedRow(null);
     state.liftedOriginRect = null;
+    renderFeed(); // refresh pencil marks on homepage
     if (!instant) triggerReturnPulse(returnNum);
   };
 
@@ -583,8 +638,23 @@ function closeStack(instant = false) {
   try { history.replaceState(null, '', location.pathname); } catch {}
 }
 
-function wireOverscrollFlip(scrollEl, paneIdx, nextNote) {
-  if (!scrollEl || !nextNote) return;
+function wirePaneScrollSanctuaryAndFlip(scrollEl, paneIdx, nextNote) {
+  if (!scrollEl) return;
+  let lastTop = 0;
+
+  // Reading Sanctuary: quietly recede Dock & pane actions after scrolling down > 120px
+  scrollEl.addEventListener('scroll', () => {
+    const top = scrollEl.scrollTop;
+    const delta = top - lastTop;
+    lastTop = top;
+    if (top > 120 && delta > 4) {
+      document.body.classList.add('reading-sanctuary');
+    } else if (delta < -10 || top < 60) {
+      document.body.classList.remove('reading-sanctuary');
+    }
+  }, { passive: true });
+
+  if (!nextNote) return;
   const arc = scrollEl.querySelector('.pull-arc-fg');
   const svg = scrollEl.querySelector('.pull-arc-svg');
   const cue = scrollEl.querySelector('.next-pull-cue');
@@ -614,7 +684,7 @@ function wireOverscrollFlip(scrollEl, paneIdx, nextNote) {
         setTimeout(() => {
           playPaperLift();
           state.paneStack[paneIdx] = nextNote.number;
-          state.sessionReadNotes.add(nextNote.number);
+          markSessionRead(nextNote.number);
           if (paneIdx === 0) setLiftedRow(nextNote.number);
           renderStack(null);
         }, 160);
@@ -630,7 +700,7 @@ function wireOverscrollFlip(scrollEl, paneIdx, nextNote) {
     setTimeout(() => {
       playPaperLift();
       state.paneStack[paneIdx] = nextNote.number;
-      state.sessionReadNotes.add(nextNote.number);
+      markSessionRead(nextNote.number);
       if (paneIdx === 0) setLiftedRow(nextNote.number);
       renderStack(null);
     }, 120);
@@ -663,8 +733,10 @@ function renderStack(flipOriginRect = null) {
         </div>
         <div class="pane-main">
           <div class="pane-head" title="向右拖拽可甩关">
-            <span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-muted);">${formatDateTime(note.created_at)}</span>
-            <div style="display:flex;align-items:center;gap:12px;">
+            <span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-muted);display:inline-flex;align-items:center;">
+              ${info.freshInk ? '<span class="fresh-ink-dot" title="24小时内更新"></span>' : ''}${formatDateTime(note.created_at)}
+            </span>
+            <div class="pane-head-actions" style="display:flex;align-items:center;gap:12px;">
               <button class="text-btn" data-copy-link="${note.number}">链接</button>
               <button class="text-btn" data-copy-md="${note.number}">MD</button>
               ${state.token ? `<button class="text-btn" data-edit-note="${note.number}">编辑</button>` : ''}
@@ -675,7 +747,7 @@ function renderStack(flipOriginRect = null) {
           <div class="pane-scroll" data-scroll-pane="${idx}">
             ${!info.isTitleless ? `<h1 class="pane-title">${escapeHtml(note.title)}</h1>` : ''}
             <div class="pane-meta">
-              <span>#${note.number}</span>
+              <span>No.${String(note.number).padStart(2, '0')}</span>
               ${info.labels.filter((l) => l !== 'featured').map((l) => `<button class="entry-tag-btn" data-tag="${escapeHtml(l)}">#${escapeHtml(l)}</button>`).join('')}
             </div>
             <article class="md" data-selectable-note="${note.number}">${renderMarkdown(note.body, state.notes)}</article>
@@ -716,12 +788,13 @@ function renderStack(flipOriginRect = null) {
     `;
   }).join('');
 
+  renderPathTrail();
   if (flipOriginRect) flipOpenPane(ws.querySelector('.pane[data-pane-idx="0"]'), flipOriginRect);
 
   ws.querySelectorAll('.pane').forEach((paneEl) => {
     const idx = Number(paneEl.getAttribute('data-pane-idx'));
     const num = Number(paneEl.getAttribute('data-note-num'));
-    wireOverscrollFlip(paneEl.querySelector('.pane-scroll'), idx, getNextNoteInStream(num));
+    wirePaneScrollSanctuaryAndFlip(paneEl.querySelector('.pane-scroll'), idx, getNextNoteInStream(num));
     const spine = paneEl.querySelector('.pane-spine');
     if (spine && idx < state.paneStack.length - 1) {
       spine.addEventListener('mouseenter', () => { paneEl.classList.add('spine-peek'); playTick(2000, 0.012); });
@@ -742,7 +815,6 @@ function renderStack(flipOriginRect = null) {
   state.paneStack.forEach((num) => loadPaneAppends(num));
 }
 
-// Single Event-Delegated Wiring on #stackWorkspace
 function setupStackDelegation() {
   const ws = $('stackWorkspace');
 
@@ -777,6 +849,7 @@ function setupStackDelegation() {
     if (state.focusedPaneIdx !== idx) {
       state.focusedPaneIdx = idx;
       ws.querySelectorAll('.pane').forEach((p) => p.classList.toggle('focused-pane', Number(p.getAttribute('data-pane-idx')) === idx));
+      renderPathTrail();
     }
   });
 
@@ -797,8 +870,8 @@ function setupStackDelegation() {
     const copyLinkBtn = e.target.closest('[data-copy-link]');
     if (copyLinkBtn) {
       playStamp();
-      copyText(`${location.origin}${location.pathname}#note-${copyLinkBtn.getAttribute('data-copy-link')}`, '', true);
       morphButtonText(copyLinkBtn, '已复制', 1200);
+      copyText(`${location.origin}${location.pathname}#note-${copyLinkBtn.getAttribute('data-copy-link')}`, '', true);
       return;
     }
     const copyMdBtn = e.target.closest('[data-copy-md]');
@@ -807,8 +880,8 @@ function setupStackDelegation() {
       const n = state.notes.find((x) => x.number === Number(copyMdBtn.getAttribute('data-copy-md')));
       if (n) {
         const info = analyzeNote(n);
-        copyText(`${info.isTitleless ? '' : '# ' + n.title + '\n\n'}${n.body}`, '', true);
         morphButtonText(copyMdBtn, '已复制', 1200);
+        copyText(`${info.isTitleless ? '' : '# ' + n.title + '\n\n'}${n.body}`, '', true);
       }
       return;
     }
@@ -847,9 +920,7 @@ function setupStackDelegation() {
 function runRandomShuffleRitual() {
   if (!state.notes.length) return;
   const btn = $('dockRandomBtn');
-  btn.classList.remove('spinning');
-  void btn.offsetWidth;
-  btn.classList.add('spinning');
+  btn.classList.remove('spinning'); void btn.offsetWidth; btn.classList.add('spinning');
   setTimeout(() => btn.classList.remove('spinning'), 440);
 
   playShuffleRiffle();
@@ -876,7 +947,7 @@ function runRandomShuffleRitual() {
 
   setTimeout(() => {
     state.paneStack = [finalPick.number];
-    state.sessionReadNotes.add(finalPick.number);
+    markSessionRead(finalPick.number);
     setLiftedRow(finalPick.number);
     renderStack(null);
     try { history.replaceState(null, '', `#note-${finalPick.number}`); } catch {}
@@ -907,23 +978,43 @@ function handleTextSelection() {
   chip.classList.add('visible');
 }
 
+async function generateAndShowQuoteCard(stock) {
+  state.activeQuoteStock = stock;
+  $('paperDots').querySelectorAll('.paper-dot').forEach((d) => d.classList.toggle('active', d.getAttribute('data-stock') === stock));
+  revokeQuoteBlob();
+  const srcNote = state.notes.find((n) => n.number === state.selectedQuoteSourceNum);
+  const dateStr = srcNote ? formatDate(srcNote.created_at) : formatDate(new Date().toISOString());
+  const { blob, url } = await renderQuoteCardAsset(state.selectedQuoteText, state.selectedQuoteSourceNum, dateStr, stock);
+  state.activeQuoteBlob = blob;
+  state.activeQuoteBlobUrl = url;
+
+  const img = $('quoteCardImg');
+  img.classList.remove('developing');
+  void img.offsetWidth;
+  img.src = url;
+  img.classList.add('developing');
+
+  $('downloadQuoteCardBtn').href = url;
+  $('downloadQuoteCardBtn').download = `note-${String(state.selectedQuoteSourceNum || 1).padStart(2, '0')}-${stock}.png`;
+}
+
 async function loadPaneAppends(noteNum) {
   const note = state.notes.find((n) => n.number === noteNum);
   const box = $(`pane-appends-${noteNum}`);
   if (!note || !box) return;
   if (!note.comments && !note._fallbackComments) { box.textContent = '暂无追记。'; return; }
-  if (note._fallbackComments) { renderPaneAppends(noteNum, note._fallbackComments); return; }
-  if (state.commentsCache.has(noteNum)) { renderPaneAppends(noteNum, state.commentsCache.get(noteNum)); return; }
+  if (note._fallbackComments) { renderPaneAppends(note, note._fallbackComments); return; }
+  if (state.commentsCache.has(noteNum)) { renderPaneAppends(note, state.commentsCache.get(noteNum)); return; }
   try {
     const comments = await loadIssueComments(noteNum, state.token);
     cacheComments(noteNum, comments);
-    renderPaneAppends(noteNum, comments);
+    renderPaneAppends(note, comments);
   } catch { box.textContent = '加载失败。'; }
 }
 
-function renderPaneAppends(noteNum, comments) {
-  const box = $(`pane-appends-${noteNum}`);
-  const cnt = $(`pane-append-cnt-${noteNum}`);
+function renderPaneAppends(note, comments) {
+  const box = $(`pane-appends-${note.number}`);
+  const cnt = $(`pane-append-cnt-${note.number}`);
   if (!box) return;
   if (cnt) cnt.textContent = `${comments.length}`;
   if (!comments.length) { box.textContent = '暂无追记。'; return; }
@@ -932,12 +1023,15 @@ function renderPaneAppends(noteNum, comments) {
       <svg class="ink-rail-svg" preserveAspectRatio="none" viewBox="0 0 2 100">
         <line class="ink-rail-line" x1="1" y1="0" x2="1" y2="100" />
       </svg>
-      ${comments.map((c) => `
-        <div class="append-item">
-          <div class="append-ts">${formatDateTime(c.created_at)}</div>
-          <div class="md" style="font-size:14px;color:var(--ink);">${renderMarkdown(c.body, state.notes)}</div>
-        </div>
-      `).join('')}
+      ${comments.map((c) => {
+        const span = formatElapsedSpan(note.created_at, c.created_at);
+        return `
+          <div class="append-item">
+            <div class="append-ts">${formatDateTime(c.created_at)}${span ? `<span class="append-span">${escapeHtml(span)}</span>` : ''}</div>
+            <div class="md" style="font-size:14px;color:var(--ink);">${renderMarkdown(c.body, state.notes)}</div>
+          </div>
+        `;
+      }).join('')}
     </div>
   `;
 }
@@ -954,8 +1048,11 @@ async function submitAppend(noteNum) {
     existing.push(created);
     cacheComments(noteNum, existing);
     const note = state.notes.find((n) => n.number === noteNum);
-    if (note) note.comments = (note.comments || 0) + 1;
-    renderPaneAppends(noteNum, existing);
+    if (note) {
+      note.comments = (note.comments || 0) + 1;
+      note.updated_at = created.created_at;
+      renderPaneAppends(note, existing);
+    }
     renderFeed();
     playStamp();
     showToast('追记已同步');
@@ -1124,6 +1221,22 @@ function bindEvents() {
   setupFeedDelegation();
   setupStackDelegation();
 
+  // Wake Reading Sanctuary silently when cursor approaches top/bottom edge
+  window.addEventListener('mousemove', (e) => {
+    if (!document.body.classList.contains('reading-sanctuary')) return;
+    if (e.clientY < 76 || e.clientY > window.innerHeight - 96) {
+      document.body.classList.remove('reading-sanctuary');
+    }
+  }, { passive: true });
+
+  // Path Trail click navigation
+  $('pathTrail').addEventListener('click', (e) => {
+    const node = e.target.closest('[data-trail-idx]');
+    if (!node) return;
+    playTick(1600);
+    focusStackedPane(Number(node.getAttribute('data-trail-idx')));
+  });
+
   $('homeResetBtn').addEventListener('click', () => {
     registerRapidAction(); playSegmentDetent(0);
     state.maturityFilter = 'all'; state.activeTag = null; state.searchQuery = ''; state.monographMode = false;
@@ -1165,6 +1278,7 @@ function bindEvents() {
   $('dockAuthBtn').addEventListener('click', openAuthModal);
   $('dockWriteBtn').addEventListener('click', () => openComposer(null));
 
+  // Selection-as-Canvas
   document.addEventListener('mouseup', () => setTimeout(handleTextSelection, 10));
   document.addEventListener('mousedown', (e) => { if (!e.target.closest('#selectionChip')) hideSelectionChip(); });
 
@@ -1173,25 +1287,44 @@ function bindEvents() {
     const srcNote = state.notes.find((n) => n.number === state.selectedQuoteSourceNum);
     const title = srcNote ? analyzeNote(srcNote).displayTitle : `Note #${state.selectedQuoteSourceNum}`;
     const url = `${location.origin}${location.pathname}#note-${state.selectedQuoteSourceNum}`;
-    copyText(`> ${state.selectedQuoteText}\n\n— [${title}](${url})`, '', true);
     morphButtonText(e.currentTarget, '已复制', 700);
+    copyText(`> ${state.selectedQuoteText}\n\n— [${title}](${url})`, '', true);
     setTimeout(() => { hideSelectionChip(); window.getSelection().removeAllRanges(); }, 620);
   });
 
   $('selCardBtn').addEventListener('click', async () => {
     playStamp();
-    revokeQuoteBlob();
-    const srcNote = state.notes.find((n) => n.number === state.selectedQuoteSourceNum);
-    const title = srcNote ? analyzeNote(srcNote).displayTitle : 'Notes';
-    const dateStr = srcNote ? formatDate(srcNote.created_at) : formatDate(new Date().toISOString());
-    const blobUrl = await renderQuoteCardBlobUrl(state.selectedQuoteText, title, dateStr);
-    state.activeQuoteBlobUrl = blobUrl;
-    $('quoteCardImg').src = blobUrl;
-    $('downloadQuoteCardBtn').href = blobUrl;
-    $('downloadQuoteCardBtn').download = `note-${state.selectedQuoteSourceNum || 'excerpt'}.png`;
+    const defaultStock = document.documentElement.getAttribute('data-theme') === 'dark' ? 'charcoal' : 'cream';
+    await generateAndShowQuoteCard(defaultStock);
     $('quoteCardModal').classList.add('open');
     hideSelectionChip();
     window.getSelection().removeAllRanges();
+  });
+
+  $('paperDots').addEventListener('click', async (e) => {
+    const dot = e.target.closest('.paper-dot');
+    if (!dot) return;
+    playTick(1700);
+    await generateAndShowQuoteCard(dot.getAttribute('data-stock'));
+  });
+
+  $('copyQuoteImgBtn').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    playStamp();
+    let copied = false;
+    try {
+      if (state.activeQuoteBlob && navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': state.activeQuoteBlob })]);
+        copied = true;
+      }
+    } catch {}
+    if (copied) {
+      morphButtonText(btn, '已复制', 1200);
+    } else {
+      // Graceful fallback: trigger PNG download if clipboard image write is restricted
+      $('downloadQuoteCardBtn').click();
+      morphButtonText(btn, '已保存', 1200);
+    }
   });
 
   $('closeQuoteCardBtn').addEventListener('click', closeQuoteModal);
@@ -1236,9 +1369,10 @@ function bindEvents() {
   $('cancelNowBtn').addEventListener('click', () => $('nowModal').classList.remove('open'));
   $('saveNowBtn').addEventListener('click', handleSaveNow);
 
-  document.addEventListener('keydown', (e) => {
+  // Capture-phase keyboard handler so ArrowLeft / ArrowRight reliably navigate stacked panes
+  window.addEventListener('keydown', (e) => {
     const tag = document.activeElement && document.activeElement.tagName;
-    const typing = tag === 'INPUT' || tag === 'TEXTAREA';
+    const typing = tag === 'INPUT' || tag === 'TEXTAREA' || (document.activeElement && document.activeElement.isContentEditable);
 
     if (e.key === 'Escape') {
       registerRapidAction(); flashKeycapHUD($('keycapHud'), 'ESC');
@@ -1252,21 +1386,29 @@ function bindEvents() {
       }
       return;
     }
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); flashKeycapHUD($('keycapHud'), '⌘K'); openCmdk(); return; }
+
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault(); flashKeycapHUD($('keycapHud'), '⌘K'); openCmdk(); return;
+    }
     if (typing) return;
 
     if (state.paneStack.length > 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       e.preventDefault();
+      e.stopPropagation();
       const delta = e.key === 'ArrowLeft' ? -1 : 1;
       const nextIdx = Math.max(0, Math.min(state.paneStack.length - 1, state.focusedPaneIdx + delta));
       flashKeycapHUD($('keycapHud'), e.key === 'ArrowLeft' ? '←' : '→');
-      if (nextIdx !== state.focusedPaneIdx) { playTick(e.key === 'ArrowLeft' ? 1420 : 1680, 0.024); focusStackedPane(nextIdx); }
+      if (nextIdx !== state.focusedPaneIdx) {
+        playTick(e.key === 'ArrowLeft' ? 1420 : 1680, 0.024);
+        focusStackedPane(nextIdx);
+      }
       return;
     }
+
     if (e.key === '/') { e.preventDefault(); flashKeycapHUD($('keycapHud'), '/'); openCmdk(); }
     else if (e.key.toLowerCase() === 'n' && state.token) { e.preventDefault(); flashKeycapHUD($('keycapHud'), 'N'); openComposer(null); }
     else if (e.shiftKey && e.key.toLowerCase() === 'w') { e.preventDefault(); flashKeycapHUD($('keycapHud'), '⇧W'); openAuthModal(); }
-  });
+  }, true);
 
   window.addEventListener('resize', () => {
     const activeSeg = $('dockSegment').querySelector('.seg-btn.active');

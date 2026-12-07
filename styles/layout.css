@@ -1,8 +1,8 @@
-/* Spatial Ground (Zero-Canvas Pure CSS Dot Grid + Lightweight 220px Pen-Tip Spotlight) */
+/* Spatial Ground (Pure CSS Dot Grid + 2.5% Static SVG Paper Grain + Lightweight 220px Pen-Tip Spotlight) */
 .spatial-ground {
   position: fixed;
   inset: 0;
-  z-index: -2;
+  z-index: -3;
   pointer-events: none;
   background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
   background-size: 24px 24px;
@@ -10,7 +10,21 @@
   -webkit-mask-image: radial-gradient(ellipse 72% 65% at 50% 32%, #000 35%, transparent 100%);
 }
 
-/* Lightweight GPU-composited Pen-Tip Spotlight (replaces heavy 4K Canvas) */
+/* Kenya Hara 2.5% Static SVG Paper Grain (Zero Animation Cost) */
+.paper-grain {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
+}
+[data-theme="dark"] .paper-grain {
+  opacity: 0.036;
+}
+
+/* Lightweight GPU-composited Pen-Tip Spotlight */
 .pen-spotlight {
   position: fixed;
   top: 0;
@@ -31,9 +45,7 @@
 [data-theme="dark"] .pen-spotlight {
   background-image: radial-gradient(rgba(255, 255, 255, 0.28) 1.35px, transparent 1.35px);
 }
-.pen-spotlight.awake {
-  opacity: 1;
-}
+.pen-spotlight.awake { opacity: 1; }
 
 .ambient-light {
   position: fixed;
@@ -63,10 +75,7 @@
   .shell { padding: 76px 20px 148px; }
 }
 
-body.stack-open .shell {
-  transform: scale(0.985);
-  opacity: 0.42;
-}
+body.stack-open .shell { transform: scale(0.985); opacity: 0.42; }
 
 body.composer-open .shell {
   margin-left: max(24px, calc(50% - var(--measure) / 2 - 220px));
@@ -77,173 +86,84 @@ body.composer-open .shell {
 
 /* Quiet Masthead */
 .masthead { margin-bottom: 72px; padding: 0 14px; }
-
-.brand-line {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.site-name {
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  color: var(--ink);
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-}
-
-.site-tagline {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-size: 15px;
-  color: var(--ink-muted);
-  margin-left: 10px;
-}
-
-.gh-subtle {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--ink-muted);
-  text-decoration: none;
-  opacity: 0.7;
-  transition: opacity 0.2s, color 0.2s;
-}
+.brand-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.site-name { font-size: 15px; font-weight: 500; letter-spacing: -0.02em; color: var(--ink); background: none; border: none; padding: 0; cursor: pointer; }
+.site-tagline { font-family: var(--font-serif); font-style: italic; font-size: 15px; color: var(--ink-muted); margin-left: 10px; }
+.gh-subtle { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); text-decoration: none; opacity: 0.7; transition: opacity 0.2s, color 0.2s; }
 .gh-subtle:hover { opacity: 1; color: var(--ink); }
-
-.now-line {
-  margin: 0;
-  font-size: 14.5px;
-  color: var(--ink-soft);
-  line-height: 1.75;
-  max-width: 48ch;
-}
-
-.now-edit-btn {
-  display: none;
-  margin-left: 8px;
-  font-size: 12px;
-  color: var(--ink-muted);
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
+.now-line { margin: 0; font-size: 14.5px; color: var(--ink-soft); line-height: 1.75; max-width: 48ch; }
+.now-edit-btn { display: none; margin-left: 8px; font-size: 12px; color: var(--ink-muted); background: none; border: none; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 body.writer-mode .now-edit-btn { display: inline; }
 .now-edit-btn:hover { color: var(--ink); }
 
-.active-context {
-  display: none;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 14px 20px;
-  font-size: 12.5px;
-  color: var(--ink-muted);
-}
+.active-context { display: none; align-items: center; justify-content: space-between; padding: 0 14px 20px; font-size: 12.5px; color: var(--ink-muted); }
 .active-context.visible { display: flex; }
 
 .text-btn {
-  background: none;
-  border: none;
-  padding: 0;
-  font-family: var(--font-sans);
-  font-size: 12px;
-  color: var(--ink-muted);
-  cursor: pointer;
+  background: none; border: none; padding: 0; font-family: var(--font-sans); font-size: 12px;
+  color: var(--ink-muted); cursor: pointer;
   transition: color 0.16s, filter 0.12s ease, opacity 0.12s ease, transform 0.16s var(--spring-css);
 }
 .text-btn:hover { color: var(--ink); }
 
 /* Stream & Gliding Spring Hover Plate */
-.stream-wrap {
-  position: relative;
-  transition: opacity var(--dur-exit) var(--spring-css), transform var(--dur-enter) var(--spring-css);
-}
-.stream-wrap.switching {
-  opacity: 0;
-  transform: translateY(6px);
-}
+.stream-wrap { position: relative; transition: opacity var(--dur-exit) var(--spring-css), transform var(--dur-enter) var(--spring-css); }
+.stream-wrap.switching { opacity: 0; transform: translateY(6px); }
 
 .hover-plate {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 0;
-  border-radius: 12px;
-  background: var(--bg-hover-plate);
-  box-shadow: var(--specular), 0 0 0 1px var(--line);
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.18s var(--spring-css);
+  position: absolute; left: 0; right: 0; top: 0; height: 0; border-radius: 12px;
+  background: var(--bg-hover-plate); box-shadow: var(--specular), 0 0 0 1px var(--line);
+  pointer-events: none; opacity: 0; transition: opacity 0.18s var(--spring-css);
 }
 .hover-plate.visible { opacity: 1; }
 
-.stream {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
+.stream { position: relative; display: flex; flex-direction: column; gap: 4px; }
 .stream:hover .note-entry:not(:hover) { opacity: 0.42; }
 
 .note-entry {
-  position: relative;
-  z-index: 1;
-  padding: 18px 16px;
-  border-radius: 12px;
-  cursor: pointer;
+  position: relative; z-index: 1; padding: 18px 16px; border-radius: 12px; cursor: pointer;
   transition: opacity 0.22s var(--spring-css), transform 0.22s var(--spring-css);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  content-visibility: auto;
-  contain-intrinsic-size: 0 110px;
+  display: flex; flex-direction: column; gap: 6px;
+  content-visibility: auto; contain-intrinsic-size: 0 110px;
 }
 
-.note-entry.lifted {
-  opacity: 0.16 !important;
-  transform: scale(0.985);
+.note-entry.lifted { opacity: 0.16 !important; transform: scale(0.985); }
+
+/* Wabi-Sabi Pencil Read Mark (Session Patina) */
+.pencil-mark {
+  display: inline-block;
+  width: 6px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: var(--ink-muted);
+  opacity: 0.48;
+  margin-right: 7px;
+  vertical-align: middle;
+  transform: rotate(-18deg);
+}
+
+/* Fresh Ink Warm Dot (< 24h updated) */
+.fresh-ink-dot {
+  display: inline-block;
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 50%;
+  background: #C86A4B;
+  margin-right: 6px;
+  vertical-align: middle;
+  opacity: 0.82;
 }
 
 .entry-top { display: flex; align-items: baseline; justify-content: space-between; gap: 24px; }
 .entry-title { font-size: 14.5px; font-weight: 500; color: var(--ink); letter-spacing: -0.014em; line-height: 1.55; margin: 0; }
 .entry-spark { font-size: 14.5px; color: var(--ink); line-height: 1.75; margin: 0; }
-.entry-quote {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-size: 15.5px;
-  color: var(--ink-soft);
-  padding-left: 14px;
-  border-left: 1.5px solid var(--line-strong);
-  margin: 2px 0;
-  line-height: 1.68;
-}
-.entry-date { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
+.entry-quote { font-family: var(--font-serif); font-style: italic; font-size: 15.5px; color: var(--ink-soft); padding-left: 14px; border-left: 1.5px solid var(--line-strong); margin: 2px 0; line-height: 1.68; }
+.entry-date { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; display: inline-flex; align-items: center; }
 .entry-excerpt { font-size: 13.5px; color: var(--ink-muted); line-height: 1.62; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 52ch; }
 .entry-tags { display: flex; gap: 10px; margin-top: 2px; }
-
-.entry-tag-btn {
-  background: none;
-  border: none;
-  padding: 0;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--ink-muted);
-  cursor: pointer;
-  transition: color 0.16s;
-}
+.entry-tag-btn { background: none; border: none; padding: 0; font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); cursor: pointer; transition: color 0.16s; }
 .entry-tag-btn:hover { color: var(--ink); }
-
 mark.hit { background: var(--mark-bg); color: var(--ink); padding: 0 2px; border-radius: 3px; }
-
 .monograph-head { padding: 0 14px 18px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .monograph-item { padding: 26px 14px; border-bottom: 1px solid var(--line); }
 .empty-state { padding: 56px 16px; color: var(--ink-muted); font-size: 13.5px; }

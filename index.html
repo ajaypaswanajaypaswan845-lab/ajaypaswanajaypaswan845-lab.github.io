@@ -14,8 +14,12 @@
 </head>
 <body>
   <div class="spatial-ground" aria-hidden="true"></div>
+  <div class="paper-grain" aria-hidden="true"></div>
   <div class="pen-spotlight" id="penSpotlight" aria-hidden="true"></div>
   <div class="ambient-light" aria-hidden="true"></div>
+
+  <!-- Path Breadcrumb (思维星轨 #3 → #2 → #1) -->
+  <nav class="path-trail" id="pathTrail" aria-label="思维星轨"></nav>
 
   <!-- Vernier Caliper Edge Timeline Scrubber -->
   <aside class="vernier-rail" id="vernierRail" aria-label="时间刻度尺"></aside>
@@ -167,17 +171,25 @@
     </div>
   </aside>
 
-  <!-- Quote Card Share Modal -->
+  <!-- Craig Mod Letterpress Quote Card Modal -->
   <div class="modal-overlay" id="quoteCardModal">
-    <div class="modal-card" style="width:min(480px, 100%);">
+    <div class="modal-card" style="width:min(490px, 100%);">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <span style="font-size:14px;font-weight:600;">摘录卡片</span>
+        <span style="font-size:13.5px;font-weight:600;">活版摘录卡片</span>
         <button class="text-btn" id="closeQuoteCardBtn">关闭</button>
       </div>
       <img id="quoteCardImg" class="quote-card-preview" alt="摘录卡片预览" />
-      <div style="display:flex;justify-content:flex-end;gap:8px;">
-        <button class="btn" id="quoteToNoteBtn">引用写新笔记</button>
-        <a class="btn solid" id="downloadQuoteCardBtn" download="note-excerpt.png" style="text-decoration:none;">下载 PNG</a>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div class="paper-dots" id="paperDots" role="radiogroup" aria-label="纸面材质">
+          <button class="paper-dot active" data-stock="cream" title="米白点阵"></button>
+          <button class="paper-dot" data-stock="charcoal" title="炭黑网格"></button>
+          <button class="paper-dot" data-stock="warmgray" title="暖灰手稿"></button>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn" id="quoteToNoteBtn">引用起笔</button>
+          <button class="btn" id="copyQuoteImgBtn">复制图片</button>
+          <a class="btn solid" id="downloadQuoteCardBtn" download="note-excerpt.png" style="text-decoration:none;">保存 PNG</a>
+        </div>
       </div>
     </div>
   </div>

@@ -381,3 +381,161 @@ body.stack-open .vernier-rail, body.composer-open .vernier-rail { opacity: 0; po
   z-index: 110; box-shadow: var(--shadow-float);
 }
 .toast.show { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0) scale(1); transition: opacity 0.22s var(--spring-css), transform 0.22s var(--spring-css), visibility 0s; }
+
+/* ============================================
+   V9 EDITORIAL SANCTUARY, SPECULAR EDGE, DARK SPOTLIGHT, POLAROID & PATH TRAIL
+   ============================================ */
+
+/* 1. Kenya Hara — Reading Sanctuary (Silent Retreat when deep-reading > 120px) */
+.dock-wrap,
+.pane-head-actions {
+  transition: opacity 0.36s var(--spring-css), transform 0.36s var(--spring-css);
+}
+body.reading-sanctuary .dock-wrap {
+  opacity: 0.18;
+  transform: translateX(-50%) translateY(4px);
+}
+body.reading-sanctuary .pane-head-actions {
+  opacity: 0.2;
+  transform: translateY(2px);
+}
+body.reading-sanctuary .dock-wrap:hover,
+body.reading-sanctuary .pane-head:hover .pane-head-actions {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+body.reading-sanctuary .pane-head:hover .pane-head-actions {
+  transform: translateY(0);
+}
+
+/* 2. Tanizaki x Dieter Rams — 1px Specular Paper Edge + 6px Crease Shadow */
+.pane {
+  box-shadow:
+    inset 1px 0 0 rgba(255, 255, 255, 0.85),
+    -1px 0 0 var(--line),
+    calc(-10px - var(--occ) * 24px) 0 calc(24px + var(--occ) * 38px) -10px rgba(var(--occlusion-rgb), calc(0.06 + var(--occ) * 0.22)),
+    var(--specular);
+}
+[data-theme="dark"] .pane {
+  box-shadow:
+    inset 1px 0 0 rgba(255, 255, 255, 0.085),
+    -1px 0 0 var(--line-strong),
+    calc(-14px - var(--occ) * 28px) 0 calc(32px + var(--occ) * 44px) -8px rgba(0, 0, 0, calc(0.55 + var(--occ) * 0.36)),
+    var(--specular);
+}
+.pane-main {
+  position: relative;
+}
+.pane-main::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  pointer-events: none;
+  z-index: 2;
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.042), transparent);
+}
+[data-theme="dark"] .pane-main::before {
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.30), transparent);
+}
+
+/* Dark Mode Paragraph Micro-Spotlight (+7% contrast on hovered paragraph) */
+[data-theme="dark"] .pane .md > p,
+[data-theme="dark"] .pane .md > ul li,
+[data-theme="dark"] .pane .md > ol li,
+[data-theme="dark"] .pane .md > blockquote {
+  color: #B4B4BC;
+  transition: color 0.22s ease;
+}
+[data-theme="dark"] .pane .md > p:hover,
+[data-theme="dark"] .pane .md > ul li:hover,
+[data-theme="dark"] .pane .md > ol li:hover,
+[data-theme="dark"] .pane .md > blockquote:hover {
+  color: #F0F0F4;
+}
+
+/* 3. Digital Patina — Elapsed Span Tag on 追记 */
+.append-span {
+  margin-left: 8px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  opacity: 0.72;
+}
+
+/* 4. Craig Mod — Polaroid Develop Animation & 3 Paper Stock Dots */
+.quote-card-preview.developing {
+  animation: polaroidDevelop 0.38s var(--spring-css) both;
+}
+@keyframes polaroidDevelop {
+  0% { filter: blur(4px) contrast(0.84); opacity: 0.35; transform: scale(0.985); }
+  100% { filter: blur(0) contrast(1); opacity: 1; transform: scale(1); }
+}
+
+.paper-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.paper-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.16s var(--spring-css), border-color 0.16s;
+}
+.paper-dot:hover { transform: scale(1.12); }
+.paper-dot.active { border-color: var(--ink); transform: scale(1.12); box-shadow: 0 0 0 2px var(--bg-surface) inset; }
+.paper-dot[data-stock="cream"] { background: #FAF8F3; }
+.paper-dot[data-stock="charcoal"] { background: #141417; }
+.paper-dot[data-stock="warmgray"] { background: #E5E1D9; }
+
+/* 5. Path Breadcrumb (思维星轨 #3 → #2 → #1) */
+.path-trail {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-6px);
+  z-index: 65;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--bg-glass);
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.24s var(--spring-css), transform 0.28s var(--spring-css), visibility 0s linear 0.24s;
+}
+.path-trail.visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: opacity 0.24s var(--spring-css), transform 0.28s var(--spring-css), visibility 0s;
+}
+.trail-node {
+  border: none;
+  background: none;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: color 0.14s, background 0.14s;
+}
+.trail-node:hover { color: var(--ink); background: var(--bg-hover-plate); }
+.trail-node.active { color: var(--ink); font-weight: 500; }
+.trail-arrow { opacity: 0.45; }

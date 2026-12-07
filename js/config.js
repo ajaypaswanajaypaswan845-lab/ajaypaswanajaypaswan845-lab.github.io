@@ -1,4 +1,4 @@
-// Domain config, fallback sample notes & pure Markdown/text utilities
+// Domain config, fallback sample notes, time-patina formatters & Markdown renderer
 export const CONFIG = {
   owner: 'ajaypaswanajaypaswan845-lab',
   repo: 'ajaypaswanajaypaswan845-lab.github.io',
@@ -12,6 +12,7 @@ export const FALLBACK_NOTES = [
     body: '大多数笔记工具最后都变成了“只进不出的档案馆”，而传统博客又太端着，导致 90% 的真实想法死在草稿箱里。\n\n## 这个页面的三个原则\n\n- **零起手阻力**：有标题就是成型长文，没标题就是随手一条碎片（见 #1）。\n- **允许想法活着生长**：不追求一次写完美，过两周有新认知，直接在底部补一条「追记」。\n- **日常沉淀，顺便吸引同频的人**：把真实的思考切片摊开，见 #2 的判断。\n\n## 横向叠层阅读\n\n点击正文里的 #1 或 #2，新笔记会在右侧像桌上的卡片一样横向叠开，悬停就能先预览。',
     labels: [{ name: 'featured' }, { name: 'thinking' }],
     created_at: '2026-12-08T05:30:00Z',
+    updated_at: '2026-12-08T05:40:00Z',
     comments: 1,
     _fallbackComments: [
       {
@@ -27,6 +28,7 @@ export const FALLBACK_NOTES = [
     body: '> 真正稀缺的不是信息，而是一个活生生的大脑在具体问题面前怎么下判断。\n\n在 AI 两秒就能吐出工整总结的时代，公开笔记唯一不可替代的价值，是带着现场感的踩坑过程、经过过滤的审美，以及敢下结论的锐度。延伸思考见 #3。',
     labels: [{ name: 'quote' }, { name: 'thinking' }],
     created_at: '2026-12-08T05:15:00Z',
+    updated_at: '2026-12-08T05:15:00Z',
     comments: 0
   },
   {
@@ -35,6 +37,7 @@ export const FALLBACK_NOTES = [
     body: '今天最大的体会：好工具不应该逼你先想清楚分类和标题，应该让你在灵感还滚烫的那十秒里先落下来，结构是回头整理时自然浮现的。',
     labels: [{ name: 'log' }],
     created_at: '2026-12-08T04:50:00Z',
+    updated_at: '2026-12-08T04:50:00Z',
     comments: 0
   }
 ];
@@ -57,6 +60,31 @@ export function formatDateTime(iso) {
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '';
   return `${formatDate(iso)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+// Digital Patina: check if updated within 24h ("fresh ink")
+export function isFreshInk(iso) {
+  const t = new Date(iso).getTime();
+  if (isNaN(t)) return false;
+  const diff = Date.now() - t;
+  return diff >= -3600000 && diff <= 24 * 3600 * 1000;
+}
+
+// Digital Patina: human-readable elapsed span between original note and 追记
+export function formatElapsedSpan(fromIso, toIso) {
+  const a = new Date(fromIso).getTime();
+  const b = new Date(toIso).getTime();
+  if (isNaN(a) || isNaN(b) || b <= a) return '';
+  const mins = Math.floor((b - a) / 60000);
+  if (mins < 60) return `+${Math.max(1, mins)} 分钟后`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `+${hrs} 小时后`;
+  const days = Math.floor(hrs / 24);
+  if (days < 14) return `+${days} 天后`;
+  const weeks = Math.floor(days / 7);
+  if (weeks < 8) return `+${weeks} 周后`;
+  const months = Math.floor(days / 30);
+  return `+${months} 个月后`;
 }
 
 export function analyzeNote(note) {
@@ -90,7 +118,8 @@ export function analyzeNote(note) {
     maturity = 'growing';
   }
   const displayTitle = isTitleless ? plain.slice(0, 32) + (plain.length > 32 ? '…' : '') : rawTitle;
-  return { isTitleless, maturity, plain, firstQuote, nonQuoteText, labels, isFeatured, displayTitle };
+  const freshInk = isFreshInk(note.updated_at || note.created_at);
+  return { isTitleless, maturity, plain, firstQuote, nonQuoteText, labels, isFeatured, displayTitle, freshInk };
 }
 
 export function renderMarkdown(md, allNotes = []) {
@@ -142,29 +171,14 @@ export function renderMarkdown(md, allNotes = []) {
     }
     if (/^---+$/.test(trimmed)) { flushLists(); flushQuote(); html.push('<hr />'); continue; }
     const hMatch = trimmed.match(/^(#{1,3})\s+(.+)$/);
-    if (hMatch) {
-      flushLists(); flushQuote();
-      html.push(`<h${hMatch[1].length}>${inlineFormat(hMatch[2])}</h${hMatch[1].length}>`);
-      continue;
-    }
+    if (hMatch) { flushLists(); flushQuote(); html.push(`<h${hMatch[1].length}>${inlineFormat(hMatch[2])}</h${hMatch[1].length}>`); continue; }
     const qMatch = trimmed.match(/^>\s?(.*)$/);
     if (qMatch) { flushLists(); inQuote = true; quoteBuf.push(qMatch[1]); continue; }
     else { flushQuote(); }
-
     const ulMatch = trimmed.match(/^[-*]\s+(.+)$/);
-    if (ulMatch) {
-      if (inOl) { html.push('</ol>'); inOl = false; }
-      if (!inUl) { html.push('<ul>'); inUl = true; }
-      html.push(`<li>${inlineFormat(ulMatch[1])}</li>`);
-      continue;
-    }
+    if (ulMatch) { if (inOl) { html.push('</ol>'); inOl = false; } if (!inUl) { html.push('<ul>'); inUl = true; } html.push(`<li>${inlineFormat(ulMatch[1])}</li>`); continue; }
     const olMatch = trimmed.match(/^\d+\.\s+(.+)$/);
-    if (olMatch) {
-      if (inUl) { html.push('</ul>'); inUl = false; }
-      if (!inOl) { html.push('<ol>'); inOl = true; }
-      html.push(`<li>${inlineFormat(olMatch[1])}</li>`);
-      continue;
-    }
+    if (olMatch) { if (inUl) { html.push('</ul>'); inUl = false; } if (!inOl) { html.push('<ol>'); inOl = true; } html.push(`<li>${inlineFormat(olMatch[1])}</li>`); continue; }
     flushLists();
     html.push(`<p>${inlineFormat(trimmed)}</p>`);
   }
