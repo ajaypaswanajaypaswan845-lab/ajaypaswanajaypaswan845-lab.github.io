@@ -3,53 +3,45 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Notes · 思考切片与日常沉淀</title>
-  <meta name="description" content="以日常沉淀为主的个人思考空间，由 GitHub Issues 实时驱动。" />
+  <title>Notes — ajaypaswanajaypaswan845-lab</title>
+  <meta name="description" content="日常沉淀与思考切片。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #FAF9F5;
-      --bg-elevated: #FFFFFF;
-      --bg-subtle: #F2F0E9;
-      --bg-glass: rgba(250, 249, 245, 0.78);
-      --ink: #171715;
-      --ink-soft: #4D4B45;
-      --ink-muted: #8A867C;
-      --line: rgba(23, 23, 21, 0.085);
-      --line-strong: rgba(23, 23, 21, 0.17);
-      --accent: #C84B31;
-      --accent-soft: rgba(200, 75, 49, 0.10);
-      --mark-bg: rgba(200, 75, 49, 0.17);
-      --quote-bg: rgba(23, 23, 21, 0.025);
-      --shadow-dock: 0 12px 36px -8px rgba(23, 23, 21, 0.14), 0 0 0 1px rgba(23, 23, 21, 0.07);
-      --shadow-pane: -12px 0 32px -12px rgba(23, 23, 21, 0.11);
-      --shadow-float: 0 20px 56px -14px rgba(23, 23, 21, 0.16), 0 0 0 1px rgba(23, 23, 21, 0.06);
-      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-      --font-serif: "Noto Serif SC", "Songti SC", Georgia, serif;
+      --bg: #FFFFFF;
+      --bg-subtle: #F7F7F7;
+      --bg-glass: rgba(255, 255, 255, 0.82);
+      --ink: #111111;
+      --ink-soft: #525252;
+      --ink-muted: #999999;
+      --line: rgba(0, 0, 0, 0.065);
+      --line-strong: rgba(0, 0, 0, 0.14);
+      --mark-bg: rgba(0, 0, 0, 0.08);
+      --shadow-dock: 0 8px 30px rgba(0, 0, 0, 0.07), 0 0 0 1px rgba(0, 0, 0, 0.07);
+      --shadow-pane: -12px 0 40px rgba(0, 0, 0, 0.06);
+      --shadow-float: 0 20px 60px rgba(0, 0, 0, 0.11), 0 0 0 1px rgba(0, 0, 0, 0.07);
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
+      --font-serif: "Newsreader", "Noto Serif SC", Georgia, serif;
       --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-      --measure: 660px;
-      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --measure: 600px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     [data-theme="dark"] {
-      --bg: #0F0F0E;
-      --bg-elevated: #171715;
-      --bg-subtle: #1D1D1A;
-      --bg-glass: rgba(23, 23, 21, 0.78);
-      --ink: #EEEDE6;
-      --ink-soft: #B5B1A6;
-      --ink-muted: #767269;
-      --line: rgba(238, 237, 230, 0.085);
-      --line-strong: rgba(238, 237, 230, 0.18);
-      --accent: #E26D53;
-      --accent-soft: rgba(226, 109, 83, 0.15);
-      --mark-bg: rgba(226, 109, 83, 0.28);
-      --quote-bg: rgba(238, 237, 230, 0.03);
-      --shadow-dock: 0 16px 44px -8px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(238, 237, 230, 0.10);
-      --shadow-pane: -16px 0 40px -10px rgba(0, 0, 0, 0.55);
-      --shadow-float: 0 24px 64px -12px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(238, 237, 230, 0.09);
+      --bg: #0A0A0A;
+      --bg-subtle: #141414;
+      --bg-glass: rgba(16, 16, 16, 0.80);
+      --ink: #EDEDED;
+      --ink-soft: #A1A1A1;
+      --ink-muted: #5C5C5C;
+      --line: rgba(255, 255, 255, 0.075);
+      --line-strong: rgba(255, 255, 255, 0.16);
+      --mark-bg: rgba(255, 255, 255, 0.14);
+      --shadow-dock: 0 12px 36px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.10);
+      --shadow-pane: -16px 0 48px rgba(0, 0, 0, 0.65);
+      --shadow-float: 0 24px 68px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.10);
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -57,6 +49,7 @@
     html {
       scroll-behavior: smooth;
       -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
       text-rendering: optimizeLegibility;
     }
 
@@ -65,72 +58,53 @@
       background: var(--bg);
       color: var(--ink);
       font-family: var(--font-sans);
-      font-size: 15px;
-      line-height: 1.82;
-      transition: background 0.25s var(--spring), color 0.25s var(--spring);
+      font-size: 14.5px;
+      line-height: 1.75;
+      letter-spacing: -0.006em;
+      transition: background 0.25s var(--ease), color 0.25s var(--ease);
       min-height: 100vh;
     }
 
-    ::selection { background: var(--accent-soft); color: var(--ink); }
+    ::selection { background: var(--ink); color: var(--bg); }
 
     /* ============================================
-       LAYER 1: PACO COURSEY — SERENE SKELETON
+       PACO / EMIL — ULTRA-CLEAN MONOCHROME SHELL
        ============================================ */
     .shell {
       max-width: var(--measure);
       margin: 0 auto;
-      padding: 68px 24px 140px;
-      transition: margin 0.32s var(--spring);
+      padding: 104px 24px 140px;
+      transition: margin 0.3s var(--ease);
+    }
+
+    @media (max-width: 640px) {
+      .shell { padding: 64px 20px 128px; }
     }
 
     body.composer-open .shell {
       margin-left: max(24px, calc(50% - var(--measure) / 2 - 220px));
     }
-
     @media (max-width: 1120px) {
       body.composer-open .shell { margin: 0 auto; }
     }
 
+    /* Header: Quiet, unboxed, pure typography */
     .masthead {
-      margin-bottom: 44px;
+      margin-bottom: 56px;
     }
 
-    .identity-row {
+    .name-line {
       display: flex;
       align-items: baseline;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
     }
 
-    .identity-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-
-    .live-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--accent);
-      flex-shrink: 0;
-      box-shadow: 0 0 0 0 var(--accent-soft);
-      animation: breathe 3.2s infinite;
-    }
-
-    @keyframes breathe {
-      0% { box-shadow: 0 0 0 0 var(--accent-soft); }
-      70% { box-shadow: 0 0 0 7px rgba(200, 75, 49, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(200, 75, 49, 0); }
-    }
-
-    .site-brand {
-      font-family: var(--font-serif);
-      font-size: 19px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
+    .site-name {
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: -0.015em;
       color: var(--ink);
       background: none;
       border: none;
@@ -138,384 +112,231 @@
       cursor: pointer;
     }
 
-    .site-handle {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
+    .site-sub {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 14.5px;
       color: var(--ink-muted);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      max-width: 240px;
+      margin-left: 8px;
+      font-weight: 400;
     }
 
-    .now-block {
-      display: flex;
-      align-items: baseline;
-      gap: 12px;
+    .gh-link {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      text-decoration: none;
+      transition: color 0.16s;
+    }
+    .gh-link:hover { color: var(--ink); }
+
+    .now-copy {
       font-size: 14.5px;
       color: var(--ink-soft);
-      line-height: 1.7;
+      line-height: 1.72;
+      margin: 0;
+      max-width: 52ch;
     }
 
-    .now-kicker {
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      letter-spacing: 0.1em;
-      color: var(--ink-muted);
-      text-transform: uppercase;
-      flex-shrink: 0;
-    }
-
-    .now-edit-trigger {
+    .now-edit-btn {
       display: none;
-      font-size: 11.5px;
+      margin-left: 8px;
+      font-size: 12px;
       color: var(--ink-muted);
       background: none;
       border: none;
-      padding: 2px 6px;
-      border-radius: 4px;
+      padding: 0;
       cursor: pointer;
-      font-family: var(--font-sans);
+      text-decoration: underline;
+      text-underline-offset: 3px;
     }
+    body.writer-mode .now-edit-btn { display: inline; }
+    .now-edit-btn:hover { color: var(--ink); }
 
-    body.writer-mode .now-edit-trigger { display: inline-block; }
-    .now-edit-trigger:hover { color: var(--accent); background: var(--accent-soft); }
-
-    /* Quiet Spectrum Filter Bar (Maggie Appleton) */
-    .spectrum-bar {
+    /* Quiet Text-Only Filter Line (Zero pills, zero boxes) */
+    .index-header {
       display: flex;
-      align-items: center;
+      align-items: baseline;
       justify-content: space-between;
       gap: 12px;
-      padding: 12px 0;
-      border-top: 1px solid var(--line);
+      padding-bottom: 14px;
       border-bottom: 1px solid var(--line);
-      margin-bottom: 36px;
+      margin-bottom: 6px;
       flex-wrap: wrap;
     }
 
-    .spectrum-group {
+    .filter-links {
       display: flex;
-      align-items: center;
-      gap: 4px;
-      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 16px;
     }
 
-    .spec-btn {
+    .filter-link {
+      background: none;
+      border: none;
+      padding: 0;
       font-family: var(--font-sans);
       font-size: 12.5px;
       color: var(--ink-muted);
-      background: transparent;
-      border: none;
-      padding: 4px 10px;
-      border-radius: 999px;
       cursor: pointer;
-      transition: color 0.18s var(--spring), background 0.18s var(--spring), transform 0.15s var(--spring);
-      display: inline-flex;
+      transition: color 0.16s var(--ease);
+    }
+    .filter-link:hover { color: var(--ink-soft); }
+    .filter-link.active { color: var(--ink); font-weight: 500; }
+
+    .filter-right {
+      display: flex;
       align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .text-action {
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: color 0.16s;
+    }
+    .text-action:hover { color: var(--ink); }
+
+    /* ============================================
+       PACO SIBLING-DIMMING WRITING INDEX
+       ============================================ */
+    .stream {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stream:hover .note-entry:not(:hover) {
+      opacity: 0.36;
+    }
+
+    .note-entry {
+      padding: 18px 0;
+      border-bottom: 1px solid var(--line);
+      cursor: pointer;
+      transition: opacity 0.22s var(--ease);
+      display: flex;
+      flex-direction: column;
       gap: 5px;
     }
 
-    .spec-btn:hover { color: var(--ink); background: var(--bg-subtle); }
-    .spec-btn:active { transform: scale(0.96); }
-    .spec-btn.active { color: var(--ink); background: var(--bg-subtle); font-weight: 500; }
-
-    .glyph {
-      font-size: 11px;
-      line-height: 1;
-      opacity: 0.85;
+    .entry-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 20px;
     }
-    .glyph.essay { color: var(--accent); }
 
-    .active-filter-chip {
-      display: none;
-      align-items: center;
-      gap: 8px;
+    .entry-title {
+      font-size: 14.5px;
+      font-weight: 500;
+      color: var(--ink);
+      line-height: 1.55;
+      letter-spacing: -0.012em;
+      margin: 0;
+    }
+
+    .entry-spark {
+      font-size: 14.5px;
+      font-weight: 400;
+      color: var(--ink);
+      line-height: 1.72;
+      margin: 0;
+    }
+
+    .entry-quote {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 15px;
+      color: var(--ink-soft);
+      padding-left: 14px;
+      border-left: 1.5px solid var(--line-strong);
+      margin: 2px 0 4px;
+      line-height: 1.68;
+    }
+
+    .entry-date {
       font-family: var(--font-mono);
       font-size: 11.5px;
-      color: var(--accent);
-      background: var(--accent-soft);
-      padding: 3px 10px;
-      border-radius: 999px;
-    }
-    .active-filter-chip.visible { display: inline-flex; }
-    .active-filter-chip button {
-      border: none;
-      background: none;
-      color: inherit;
-      cursor: pointer;
-      font-size: 12px;
-      padding: 0;
-    }
-
-    /* Featured Shelf (Paco 2-col crisp grid) */
-    .featured-shelf {
-      margin-bottom: 42px;
-    }
-
-    .eyebrow {
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
       color: var(--ink-muted);
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
-    .featured-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 14px;
-    }
-
-    .featured-tile {
-      text-align: left;
-      padding: 16px 18px;
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      background: var(--bg-elevated);
-      cursor: pointer;
-      transition: border-color 0.2s var(--spring), transform 0.2s var(--spring), box-shadow 0.2s var(--spring);
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .featured-tile:hover {
-      border-color: var(--line-strong);
-      transform: translateY(-1px);
-      box-shadow: 0 10px 28px -12px rgba(23, 23, 21, 0.12);
-    }
-
-    .featured-tile:active { transform: scale(0.985); }
-
-    .featured-tile-title {
-      font-family: var(--font-serif);
-      font-size: 15.5px;
-      font-weight: 600;
-      color: var(--ink);
-      line-height: 1.45;
-    }
-
-    .featured-tile-excerpt {
-      font-size: 13px;
+    .entry-sub {
+      font-size: 13.5px;
       color: var(--ink-muted);
-      line-height: 1.58;
+      line-height: 1.6;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
+      max-width: 54ch;
     }
 
-    .featured-tile-foot {
-      margin-top: auto;
-      padding-top: 8px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--ink-muted);
-      display: flex;
-      justify-content: space-between;
-    }
-
-    /* Stream Notes */
-    .stream { display: flex; flex-direction: column; }
-
-    .note-row {
-      padding: 28px 0;
-      border-bottom: 1px solid var(--line);
-      position: relative;
-    }
-
-    .note-row:first-child { padding-top: 0; }
-
-    .note-meta {
+    .entry-meta-line {
       display: flex;
       align-items: center;
-      justify-content: space-between;
       gap: 10px;
-      margin-bottom: 10px;
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
       font-family: var(--font-mono);
-      font-size: 11.5px;
-      color: var(--ink-muted);
     }
 
-    .note-meta-left {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      flex-wrap: wrap;
-    }
-
-    .maturity-pill {
-      font-family: var(--font-sans);
-      font-size: 11px;
-      color: var(--ink-muted);
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .note-quick-actions {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      opacity: 0;
-      transition: opacity 0.18s var(--spring);
-    }
-
-    .note-row:hover .note-quick-actions,
-    .note-row:focus-within .note-quick-actions { opacity: 1; }
-    @media (hover: none) { .note-quick-actions { opacity: 1; } }
-
-    .ghost-btn {
-      border: none;
-      background: transparent;
-      color: var(--ink-muted);
-      font-family: var(--font-sans);
-      font-size: 11.5px;
-      padding: 3px 7px;
-      border-radius: 5px;
-      cursor: pointer;
-      transition: background 0.15s, color 0.15s;
-    }
-
-    .ghost-btn:hover { background: var(--bg-subtle); color: var(--ink); }
-    .ghost-btn.writer-only { display: none; }
-    body.writer-mode .ghost-btn.writer-only { display: inline-block; }
-
-    .note-title {
-      font-family: var(--font-serif);
-      font-size: 20.5px;
-      font-weight: 700;
-      line-height: 1.4;
-      letter-spacing: -0.015em;
-      color: var(--ink);
-      margin: 0 0 10px;
-      cursor: pointer;
-      transition: color 0.16s;
-    }
-
-    .note-title:hover { color: var(--accent); }
-
-    .note-lead {
-      font-size: 15px;
-      color: var(--ink-soft);
-      line-height: 1.8;
-      cursor: pointer;
-    }
-
-    .note-spark {
-      font-size: 15.5px;
-      color: var(--ink);
-      line-height: 1.84;
-    }
-
-    .note-thumb {
-      margin-top: 12px;
-      max-height: 240px;
-      max-width: 100%;
-      width: auto;
-      border-radius: 8px;
-      border: 1px solid var(--line);
-      display: block;
-      cursor: pointer;
-    }
-
-    .note-foot {
-      margin-top: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .tag-row { display: flex; gap: 8px; flex-wrap: wrap; }
-
-    .tag-link {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      color: var(--ink-muted);
+    .entry-tag-btn {
       background: none;
       border: none;
       padding: 0;
-      cursor: pointer;
-    }
-    .tag-link:hover { color: var(--accent); }
-
-    .open-pane-btn {
-      font-size: 12.5px;
-      color: var(--ink-muted);
-      background: none;
-      border: none;
-      padding: 2px 0;
-      cursor: pointer;
-      font-family: var(--font-sans);
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: color 0.15s;
-    }
-    .open-pane-btn:hover { color: var(--accent); }
-
-    .append-chip {
       font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--accent);
-      background: var(--accent-soft);
-      border: none;
-      padding: 2px 8px;
-      border-radius: 999px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
       cursor: pointer;
     }
+    .entry-tag-btn:hover { color: var(--ink); }
 
     mark.hit {
       background: var(--mark-bg);
       color: var(--ink);
-      padding: 1px 3px;
-      border-radius: 3px;
+      padding: 0 2px;
+      border-radius: 2px;
     }
 
-    .hit-box {
-      margin-top: 10px;
-      padding: 8px 12px;
-      border-radius: 8px;
-      background: var(--bg-subtle);
-      font-size: 13.5px;
-      color: var(--ink-soft);
-      line-height: 1.65;
-    }
-
-    /* Prose Markdown */
-    .md p { margin: 0 0 1em; }
+    /* Markdown Typography inside Panes & Monograph */
+    .md p { margin: 0 0 1.15em; }
     .md p:last-child { margin-bottom: 0; }
     .md h1, .md h2, .md h3 {
-      font-family: var(--font-serif);
+      font-family: var(--font-sans);
+      font-weight: 600;
+      letter-spacing: -0.02em;
       color: var(--ink);
-      line-height: 1.42;
-      margin: 1.45em 0 0.55em;
+      line-height: 1.38;
+      margin: 1.8em 0 0.65em;
     }
-    .md h1 { font-size: 21px; }
-    .md h2 { font-size: 18px; }
-    .md h3 { font-size: 16px; }
+    .md h1 { font-size: 19px; }
+    .md h2 { font-size: 16.5px; }
+    .md h3 { font-size: 15px; }
     .md blockquote {
-      margin: 0.9em 0;
-      padding: 10px 16px;
-      border-left: 2px solid var(--line-strong);
-      background: var(--quote-bg);
+      margin: 1.2em 0;
+      padding: 2px 0 2px 16px;
+      border-left: 1.5px solid var(--line-strong);
       color: var(--ink-soft);
       font-family: var(--font-serif);
-      font-size: 14.5px;
-      border-radius: 0 8px 8px 0;
+      font-style: italic;
+      font-size: 15.5px;
+      line-height: 1.75;
     }
-    .md ul, .md ol { margin: 0.5em 0 1em; padding-left: 1.4em; }
-    .md li { margin-bottom: 0.35em; }
+    .md ul, .md ol { margin: 0.6em 0 1.2em; padding-left: 1.35em; }
+    .md li { margin-bottom: 0.4em; }
     .md code {
       font-family: var(--font-mono);
-      font-size: 0.87em;
+      font-size: 0.86em;
       background: var(--bg-subtle);
       padding: 2px 5px;
       border-radius: 4px;
@@ -526,41 +347,45 @@
       padding: 14px 16px;
       border-radius: 8px;
       overflow-x: auto;
-      margin: 1em 0;
+      margin: 1.2em 0;
     }
-    .md pre code { background: none; padding: 0; font-size: 12.8px; line-height: 1.65; }
-    .md a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
-    .md img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); margin: 12px 0; display: block; }
-    .md hr { border: none; border-top: 1px solid var(--line); margin: 1.5em 0; }
+    .md pre code { background: none; padding: 0; font-size: 12.5px; line-height: 1.65; }
+    .md a { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; transition: text-decoration-color 0.15s; }
+    .md a:hover { text-decoration-color: var(--ink); }
+    .md img { max-width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line); margin: 16px 0; display: block; }
+    .md hr { border: none; border-top: 1px solid var(--line); margin: 1.8em 0; }
 
-    /* Internal Cross-Reference Link (Andy Matuschak style) */
+    /* Cross-note reference (Monochrome underline link) */
     .note-ref {
-      color: var(--accent);
-      background: var(--accent-soft);
-      padding: 1px 6px;
-      border-radius: 5px;
-      font-family: var(--font-mono);
-      font-size: 0.86em;
-      text-decoration: none;
-      cursor: pointer;
+      background: none;
       border: none;
-      transition: background 0.15s;
+      padding: 0 2px;
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      color: var(--ink);
+      text-decoration: underline;
+      text-decoration-style: dotted;
+      text-decoration-color: var(--ink-muted);
+      text-underline-offset: 3px;
+      cursor: pointer;
+      transition: text-decoration-color 0.15s;
     }
-    .note-ref:hover { background: var(--mark-bg); }
+    .note-ref:hover { text-decoration-color: var(--ink); text-decoration-style: solid; }
 
     /* ============================================
-       LAYER 3: ANDY MATUSCHAK — STACKED PANES & HOVER PREVIEW
+       ANDY MATUSCHAK — MONOCHROME STACKED PANES
        ============================================ */
     .stack-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(15, 15, 14, 0.30);
-      backdrop-filter: blur(5px);
+      background: rgba(0, 0, 0, 0.16);
+      backdrop-filter: blur(3px);
       z-index: 40;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.22s var(--spring);
+      transition: opacity 0.2s var(--ease);
     }
+    [data-theme="dark"] .stack-backdrop { background: rgba(0, 0, 0, 0.55); }
     .stack-backdrop.open { opacity: 1; pointer-events: auto; }
 
     .stack-workspace {
@@ -572,38 +397,31 @@
       overflow-y: hidden;
       pointer-events: none;
       opacity: 0;
-      transform: translateY(16px);
-      transition: opacity 0.24s var(--spring), transform 0.28s var(--spring);
-      padding: 20px 20px 84px;
-      gap: 0;
+      transform: translateY(10px);
+      transition: opacity 0.22s var(--ease), transform 0.24s var(--ease);
+      padding: 20px 20px 82px;
       align-items: stretch;
     }
-
-    .stack-workspace.open {
-      opacity: 1;
-      transform: translateY(0);
-      pointer-events: auto;
-    }
+    .stack-workspace.open { opacity: 1; transform: translateY(0); pointer-events: auto; }
 
     .pane {
       position: sticky;
       left: 0;
-      flex: 0 0 min(620px, calc(100vw - 40px));
+      flex: 0 0 min(600px, calc(100vw - 40px));
       background: var(--bg);
       border: 1px solid var(--line-strong);
-      border-radius: 14px;
+      border-radius: 10px;
       box-shadow: var(--shadow-pane);
       display: flex;
       overflow: hidden;
-      margin-right: 14px;
-      transition: transform 0.26s var(--spring), opacity 0.22s var(--spring);
+      margin-right: 12px;
     }
 
     .pane-spine {
-      width: 38px;
+      width: 34px;
       flex-shrink: 0;
       border-right: 1px solid var(--line);
-      background: var(--bg-subtle);
+      background: var(--bg);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -611,18 +429,19 @@
       padding: 14px 0;
       cursor: pointer;
       user-select: none;
+      transition: background 0.15s;
     }
+    .pane-spine:hover { background: var(--bg-subtle); }
 
     .pane-spine-title {
       writing-mode: vertical-rl;
-      font-family: var(--font-serif);
-      font-size: 12.5px;
-      color: var(--ink-soft);
-      max-height: 70%;
+      font-size: 12px;
+      color: var(--ink-muted);
+      max-height: 74%;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.02em;
     }
 
     .pane-spine-num {
@@ -631,124 +450,101 @@
       color: var(--ink-muted);
     }
 
-    .pane-main {
-      flex: 1;
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-    }
+    .pane-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
     .pane-head {
-      padding: 12px 20px;
+      padding: 12px 24px;
       border-bottom: 1px solid var(--line);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
       flex-shrink: 0;
     }
 
     .pane-scroll {
       flex: 1;
       overflow-y: auto;
-      padding: 28px 30px 48px;
+      padding: 36px 36px 56px;
     }
 
     @media (max-width: 720px) {
-      .stack-workspace { padding: 10px 10px 80px; }
+      .stack-workspace { padding: 10px 10px 76px; }
       .pane { flex: 0 0 calc(100vw - 20px); }
-      .pane-spine { width: 28px; }
-      .pane-scroll { padding: 20px 18px 40px; }
+      .pane-spine { width: 26px; }
+      .pane-scroll { padding: 24px 20px 44px; }
     }
 
     .pane-title {
-      font-family: var(--font-serif);
-      font-size: 24px;
-      font-weight: 700;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
       line-height: 1.38;
-      margin: 0 0 10px;
-      letter-spacing: -0.02em;
+      margin: 0 0 8px;
     }
 
-    .pane-submeta {
+    .pane-meta {
       font-family: var(--font-mono);
       font-size: 11.5px;
       color: var(--ink-muted);
-      margin-bottom: 22px;
+      margin-bottom: 28px;
       display: flex;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
     }
 
-    /* Related Notes (Stacked Link Discovery) */
-    .related-strip {
-      margin-top: 32px;
+    .pane-section {
+      margin-top: 36px;
       padding-top: 20px;
       border-top: 1px solid var(--line);
     }
 
-    .related-list {
+    .pane-section-label {
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      margin-bottom: 12px;
       display: flex;
-      flex-direction: column;
-      gap: 6px;
+      justify-content: space-between;
     }
 
-    .related-item {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 10px;
+    .related-row {
       width: 100%;
       text-align: left;
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid transparent;
-      background: var(--bg-subtle);
-      color: var(--ink-soft);
+      background: none;
+      border: none;
+      padding: 7px 0;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
       font-size: 13.5px;
+      color: var(--ink-soft);
       cursor: pointer;
-      transition: all 0.16s var(--spring);
+      transition: color 0.15s;
     }
-    .related-item:hover {
-      border-color: var(--line-strong);
-      color: var(--ink);
-    }
+    .related-row:hover { color: var(--ink); }
 
-    /* Appends / 追记 inside Pane */
-    .appends-box {
-      margin-top: 30px;
-      padding-top: 20px;
-      border-top: 1px solid var(--line);
-    }
-
-    .append-entry {
+    .append-item {
       padding-left: 14px;
-      margin-bottom: 16px;
-      border-left: 2px solid var(--accent-soft);
+      border-left: 1.5px solid var(--line-strong);
+      margin-bottom: 18px;
     }
-
     .append-ts {
       font-family: var(--font-mono);
       font-size: 11px;
-      color: var(--accent);
-      margin-bottom: 3px;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
     }
 
-    .append-form {
-      display: none;
-      flex-direction: column;
-      gap: 8px;
-      margin-top: 14px;
-    }
+    .append-form { display: none; flex-direction: column; gap: 8px; margin-top: 16px; }
     body.writer-mode .append-form { display: flex; }
 
     .append-input {
       width: 100%;
       min-height: 68px;
       padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--line);
-      background: var(--bg-elevated);
+      border-radius: 6px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg);
       color: var(--ink);
       font-family: var(--font-sans);
       font-size: 13.5px;
@@ -756,36 +552,30 @@
       resize: vertical;
       outline: none;
     }
-    .append-input:focus { border-color: var(--line-strong); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .append-input:focus { border-color: var(--ink); }
 
     /* Hover Preview Popover */
     .hover-popover {
       position: fixed;
       z-index: 95;
-      width: 300px;
+      width: 280px;
       max-width: calc(100vw - 24px);
-      background: var(--bg-elevated);
+      background: var(--bg);
       border: 1px solid var(--line-strong);
-      border-radius: 12px;
-      padding: 14px 16px;
+      border-radius: 8px;
+      padding: 12px 14px;
       box-shadow: var(--shadow-float);
       pointer-events: none;
       opacity: 0;
-      transform: translateY(6px) scale(0.98);
-      transition: opacity 0.16s var(--spring), transform 0.18s var(--spring);
+      transform: translateY(4px);
+      transition: opacity 0.14s var(--ease), transform 0.16s var(--ease);
     }
-    .hover-popover.visible { opacity: 1; transform: translateY(0) scale(1); }
-    .hover-pop-title {
-      font-family: var(--font-serif);
-      font-size: 14.5px;
-      font-weight: 700;
-      margin-bottom: 6px;
-      color: var(--ink);
-    }
+    .hover-popover.visible { opacity: 1; transform: translateY(0); }
+    .hover-pop-title { font-size: 13.5px; font-weight: 500; color: var(--ink); margin-bottom: 4px; }
     .hover-pop-body {
-      font-size: 12.8px;
-      color: var(--ink-soft);
-      line-height: 1.6;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      line-height: 1.55;
       display: -webkit-box;
       -webkit-line-clamp: 4;
       -webkit-box-orient: vertical;
@@ -793,7 +583,7 @@
     }
 
     /* ============================================
-       LAYER 4: RAUNO FREIBERG — FLOATING GLASS DOCK
+       RAUNO — WHISPER-THIN MONOCHROME GLASS DOCK
        ============================================ */
     .dock-wrap {
       position: fixed;
@@ -808,114 +598,91 @@
       pointer-events: auto;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 6px 8px;
+      gap: 2px;
+      padding: 4px 6px;
+      height: 42px;
       border-radius: 999px;
       background: var(--bg-glass);
-      backdrop-filter: blur(18px) saturate(160%);
-      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
       box-shadow: var(--shadow-dock);
     }
 
     .dock-sep {
       width: 1px;
-      height: 18px;
+      height: 16px;
       background: var(--line-strong);
       margin: 0 4px;
     }
 
     .dock-btn {
       position: relative;
-      height: 36px;
-      min-width: 36px;
-      padding: 0 11px;
+      width: 34px;
+      height: 34px;
       border-radius: 999px;
       border: none;
       background: transparent;
       color: var(--ink-soft);
-      font-family: var(--font-sans);
-      font-size: 12.5px;
-      font-weight: 500;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      transition: background 0.18s var(--spring), color 0.18s var(--spring), transform 0.15s var(--spring);
+      transition: background 0.16s var(--ease), color 0.16s var(--ease), transform 0.14s var(--ease);
     }
-
     .dock-btn:hover { background: var(--bg-subtle); color: var(--ink); }
-    .dock-btn:active { transform: scale(0.94); }
-
-    .dock-btn.accent {
-      background: var(--ink);
-      color: var(--bg);
-      padding: 0 14px;
-    }
-    .dock-btn.accent:hover { opacity: 0.9; background: var(--ink); color: var(--bg); }
-
-    .dock-kbd {
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      opacity: 0.65;
-    }
+    .dock-btn:active { transform: scale(0.92); }
 
     .dock-tip {
       position: absolute;
       bottom: calc(100% + 10px);
       left: 50%;
-      transform: translateX(-50%) translateY(4px);
+      transform: translateX(-50%) translateY(3px);
       background: var(--ink);
       color: var(--bg);
       font-size: 11px;
       white-space: nowrap;
-      padding: 4px 8px;
-      border-radius: 6px;
+      padding: 3px 8px;
+      border-radius: 5px;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.15s var(--spring), transform 0.15s var(--spring);
+      transition: opacity 0.14s var(--ease), transform 0.14s var(--ease);
     }
-
     .dock-btn:hover .dock-tip { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    @media (max-width: 520px) {
-      .dock-kbd { display: none; }
-      .dock-btn { padding: 0 9px; }
-    }
-
     /* ============================================
-       CMD+K COMMAND PALETTE (Paco + Emil)
+       CMD+K COMMAND PALETTE (PACO STYLE)
        ============================================ */
     .cmdk-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(15, 15, 14, 0.36);
-      backdrop-filter: blur(4px);
+      background: rgba(0, 0, 0, 0.24);
+      backdrop-filter: blur(3px);
       z-index: 85;
       display: none;
       align-items: flex-start;
       justify-content: center;
-      padding: 12vh 16px 24px;
+      padding: 13vh 16px 24px;
     }
+    [data-theme="dark"] .cmdk-overlay { background: rgba(0, 0, 0, 0.6); }
     .cmdk-overlay.open { display: flex; }
 
     .cmdk-card {
-      width: min(560px, 100%);
-      background: var(--bg-elevated);
+      width: min(520px, 100%);
+      background: var(--bg);
       border: 1px solid var(--line-strong);
-      border-radius: 14px;
+      border-radius: 12px;
       box-shadow: var(--shadow-float);
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      max-height: 70vh;
+      max-height: 68vh;
     }
 
-    .cmdk-input-wrap {
+    .cmdk-head {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 14px 16px;
+      padding: 13px 16px;
       border-bottom: 1px solid var(--line);
     }
 
@@ -925,25 +692,22 @@
       background: transparent;
       color: var(--ink);
       font-family: var(--font-sans);
-      font-size: 15px;
+      font-size: 14.5px;
       outline: none;
     }
 
     .cmdk-body {
       overflow-y: auto;
-      padding: 10px;
+      padding: 8px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 2px;
     }
 
-    .cmdk-section-label {
-      font-family: var(--font-mono);
-      font-size: 10.5px;
+    .cmdk-label {
+      font-size: 11px;
       color: var(--ink-muted);
-      padding: 6px 8px 4px;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
+      padding: 8px 8px 4px;
     }
 
     .cmdk-item {
@@ -951,50 +715,16 @@
       text-align: left;
       border: none;
       background: transparent;
-      padding: 9px 10px;
-      border-radius: 8px;
+      padding: 8px 10px;
+      border-radius: 7px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       gap: 2px;
       color: var(--ink);
-      transition: background 0.14s;
+      transition: background 0.12s;
     }
     .cmdk-item:hover { background: var(--bg-subtle); }
-
-    .cmdk-item-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 8px;
-      font-size: 14px;
-      font-weight: 500;
-    }
-
-    .cmdk-item-sub {
-      font-size: 12.5px;
-      color: var(--ink-muted);
-      line-height: 1.5;
-    }
-
-    /* Monograph Synthesis Banner */
-    .monograph-bar {
-      padding: 16px 18px;
-      border-radius: 10px;
-      background: var(--bg-elevated);
-      border: 1px solid var(--line);
-      margin-bottom: 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
-    .monograph-item {
-      padding: 20px 0;
-      border-bottom: 1px dashed var(--line);
-    }
 
     /* Non-blocking Side Composer */
     .composer-drawer {
@@ -1002,25 +732,25 @@
       top: 0;
       right: 0;
       bottom: 0;
-      width: min(460px, 100vw);
-      background: var(--bg-elevated);
+      width: min(440px, 100vw);
+      background: var(--bg);
       border-left: 1px solid var(--line-strong);
       box-shadow: var(--shadow-float);
       z-index: 80;
       transform: translateX(104%);
-      transition: transform 0.28s var(--spring);
+      transition: transform 0.26s var(--ease);
       display: flex;
       flex-direction: column;
     }
     .composer-drawer.open { transform: translateX(0); }
 
     .composer-head {
-      padding: 16px 20px;
+      padding: 15px 20px;
       border-bottom: 1px solid var(--line);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 500;
     }
 
@@ -1038,22 +768,23 @@
       border: none;
       background: transparent;
       color: var(--ink);
-      font-family: var(--font-serif);
-      font-size: 20px;
+      font-family: var(--font-sans);
+      font-size: 17px;
       font-weight: 600;
+      letter-spacing: -0.02em;
       outline: none;
     }
 
     .composer-textarea {
       flex: 1;
-      min-height: 250px;
+      min-height: 260px;
       width: 100%;
       border: none;
       background: transparent;
       color: var(--ink);
       font-family: var(--font-sans);
       font-size: 14.5px;
-      line-height: 1.82;
+      line-height: 1.78;
       outline: none;
       resize: none;
     }
@@ -1068,10 +799,10 @@
 
     .composer-tags {
       width: 100%;
-      height: 36px;
-      padding: 0 12px;
-      border-radius: 8px;
-      border: 1px solid var(--line);
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--line-strong);
       background: var(--bg);
       color: var(--ink);
       font-family: var(--font-mono);
@@ -1080,64 +811,62 @@
     }
 
     .composer-foot {
-      padding: 14px 20px;
+      padding: 13px 20px;
       border-top: 1px solid var(--line);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      background: var(--bg);
     }
 
-    /* Utility Buttons & Modals */
+    /* Buttons & Modals */
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      height: 32px;
+      height: 30px;
       padding: 0 12px;
-      border-radius: 999px;
-      border: 1px solid var(--line);
+      border-radius: 6px;
+      border: 1px solid var(--line-strong);
       background: transparent;
       color: var(--ink-soft);
       font-family: var(--font-sans);
       font-size: 12.5px;
       cursor: pointer;
-      transition: all 0.16s var(--spring);
+      transition: all 0.14s var(--ease);
     }
-    .btn:hover { border-color: var(--line-strong); color: var(--ink); background: var(--bg-subtle); }
+    .btn:hover { color: var(--ink); border-color: var(--ink); }
     .btn:active { transform: scale(0.96); }
     .btn.solid { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 500; }
-    .btn.solid:hover { opacity: 0.88; background: var(--ink); color: var(--bg); }
-    .btn.accent-soft { background: var(--accent-soft); color: var(--accent); border-color: transparent; font-weight: 500; }
+    .btn.solid:hover { opacity: 0.88; color: var(--bg); }
 
     .modal-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(15, 15, 14, 0.42);
-      backdrop-filter: blur(4px);
+      background: rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(3px);
       z-index: 90;
       display: none;
       align-items: center;
       justify-content: center;
       padding: 20px;
     }
+    [data-theme="dark"] .modal-overlay { background: rgba(0, 0, 0, 0.65); }
     .modal-overlay.open { display: flex; }
 
     .modal-card {
-      width: min(430px, 100%);
-      background: var(--bg-elevated);
+      width: min(400px, 100%);
+      background: var(--bg);
       border: 1px solid var(--line-strong);
-      border-radius: 14px;
-      padding: 24px;
+      border-radius: 10px;
+      padding: 22px;
       box-shadow: var(--shadow-float);
     }
 
     .modal-input {
       width: 100%;
-      height: 40px;
-      padding: 0 12px;
-      border-radius: 8px;
+      height: 38px;
+      padding: 0 10px;
+      border-radius: 6px;
       border: 1px solid var(--line-strong);
       background: var(--bg);
       color: var(--ink);
@@ -1146,103 +875,97 @@
       outline: none;
       margin: 12px 0 16px;
     }
+    .modal-input:focus { border-color: var(--ink); }
 
-    /* Footer */
-    .site-footer {
-      margin-top: 64px;
-      padding-top: 22px;
-      border-top: 1px solid var(--line);
+    .monograph-head {
+      padding: 14px 0 18px;
+      border-bottom: 1px solid var(--line);
       display: flex;
-      align-items: center;
       justify-content: space-between;
-      font-family: var(--font-mono);
-      font-size: 11px;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .monograph-item {
+      padding: 24px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .site-footer {
+      margin-top: 72px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
       color: var(--ink-muted);
       gap: 12px;
       flex-wrap: wrap;
     }
 
-    /* Sonner-style Crisp Toast */
     .toast {
       position: fixed;
       bottom: 76px;
       left: 50%;
-      transform: translateX(-50%) translateY(14px) scale(0.96);
+      transform: translateX(-50%) translateY(10px);
       background: var(--ink);
       color: var(--bg);
-      font-size: 12.5px;
-      padding: 8px 15px;
+      font-size: 12px;
+      padding: 7px 14px;
       border-radius: 999px;
       opacity: 0;
       pointer-events: none;
-      transition: all 0.22s var(--spring);
+      transition: all 0.2s var(--ease);
       z-index: 110;
-      box-shadow: var(--shadow-float);
     }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
     .empty-state {
-      text-align: center;
-      padding: 56px 16px;
+      padding: 48px 0;
       color: var(--ink-muted);
-      font-size: 14px;
+      font-size: 13.5px;
     }
   </style>
 </head>
 <body>
   <div class="shell">
     <header class="masthead">
-      <div class="identity-row">
-        <div class="identity-left">
-          <span class="live-dot" title="GitHub Issues 实时同步"></span>
-          <button class="site-brand" id="homeResetBtn">Notes</button>
-          <span class="site-handle">@ajaypaswanajaypaswan845-lab</span>
+      <div class="name-line">
+        <div>
+          <button class="site-name" id="homeResetBtn">Notes</button>
+          <span class="site-sub">working in public</span>
         </div>
-        <a href="https://github.com/ajaypaswanajaypaswan845-lab/ajaypaswanajaypaswan845-lab.github.io" target="_blank" rel="noopener" style="font-family:var(--font-mono);font-size:11.5px;color:var(--ink-muted);text-decoration:none;">GitHub ↗</a>
+        <a class="gh-link" href="https://github.com/ajaypaswanajaypaswan845-lab/ajaypaswanajaypaswan845-lab.github.io" target="_blank" rel="noopener">GitHub ↗</a>
       </div>
-      <div class="now-block">
-        <span class="now-kicker">Now</span>
-        <span id="nowStatusText" style="flex:1;">正在用这个页面做日常思考沉淀，顺便等几个同频的人。</span>
-        <button class="now-edit-trigger" id="editNowBtn">改状态</button>
-      </div>
+      <p class="now-copy">
+        <span id="nowStatusText">正在用这个页面做日常思考沉淀，顺便等几个同频的人。</span>
+        <button class="now-edit-btn" id="editNowBtn">修改</button>
+      </p>
     </header>
 
-    <!-- Maggie Appleton Maturity Spectrum -->
-    <nav class="spectrum-bar" aria-label="生长态筛选">
-      <div class="spectrum-group" id="maturityGroup">
-        <button class="spec-btn active" data-maturity="all">全部</button>
-        <button class="spec-btn" data-maturity="spark"><span class="glyph">○</span>碎片</button>
-        <button class="spec-btn" data-maturity="growing"><span class="glyph">◐</span>生长中</button>
-        <button class="spec-btn" data-maturity="essay"><span class="glyph essay">●</span>成型</button>
+    <div class="index-header">
+      <div class="filter-links" id="maturityGroup">
+        <button class="filter-link active" data-maturity="all">全部</button>
+        <button class="filter-link" data-maturity="spark">碎片</button>
+        <button class="filter-link" data-maturity="growing">生长中</button>
+        <button class="filter-link" data-maturity="essay">成型</button>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;">
-        <span class="active-filter-chip" id="activeFilterChip">
-          <span id="activeFilterLabel"></span>
-          <button id="clearFilterBtn" title="清除筛选">×</button>
-        </span>
-        <button class="spec-btn" id="inlineMonographBtn" style="display:none;color:var(--accent);">合集通读</button>
+      <div class="filter-right">
+        <span id="activeFilterText" style="display:none;color:var(--ink);"></span>
+        <button class="text-action" id="inlineMonographBtn" style="display:none;">合集通读</button>
+        <button class="text-action" id="clearFilterBtn" style="display:none;">清除</button>
       </div>
-    </nav>
-
-    <section class="featured-shelf" id="featuredShelf" style="display:none;">
-      <div class="eyebrow">
-        <span>Featured · 精选脉络</span>
-        <span id="featuredCount"></span>
-      </div>
-      <div class="featured-grid" id="featuredGrid"></div>
-    </section>
+    </div>
 
     <main id="mainFeed">
-      <div class="empty-state" style="font-family:var(--font-mono);font-size:12px;">同步实时笔记中…</div>
+      <div class="empty-state">同步中…</div>
     </main>
 
     <footer class="site-footer">
-      <span id="syncMeta">由 GitHub Issues 实时驱动</span>
-      <span>支持 #编号 互相引用 · 横向叠层深读</span>
+      <span id="syncMeta">GitHub Issues</span>
+      <span>⌘K 搜索 · 点击条目横向叠开</span>
     </footer>
   </div>
 
-  <!-- Andy Matuschak Stacked Panes Workspace -->
+  <!-- Andy Matuschak Stacked Panes -->
   <div class="stack-backdrop" id="stackBackdrop"></div>
   <div class="stack-workspace" id="stackWorkspace" aria-hidden="true"></div>
   <div class="hover-popover" id="hoverPopover">
@@ -1250,42 +973,40 @@
     <div class="hover-pop-body" id="hoverPopBody"></div>
   </div>
 
-  <!-- Rauno Freiberg Floating Glass Dock -->
+  <!-- Rauno Whisper-Thin Monochrome Dock -->
   <div class="dock-wrap">
-    <div class="dock" role="toolbar" aria-label="快捷工具栏">
-      <button class="dock-btn" id="dockSearchBtn">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <span>搜索</span>
-        <span class="dock-kbd">⌘K</span>
-        <span class="dock-tip">搜索 / 标签 / 合集</span>
+    <div class="dock" role="toolbar" aria-label="快捷工具">
+      <button class="dock-btn" id="dockSearchBtn" aria-label="搜索">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
+        <span class="dock-tip">搜索 ⌘K</span>
       </button>
-      <button class="dock-btn" id="dockRandomBtn">
-        <span>✦</span>
-        <span class="dock-tip">翻一条旧念头</span>
+      <button class="dock-btn" id="dockRandomBtn" aria-label="随机翻阅">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
+        <span class="dock-tip">随机翻阅</span>
       </button>
-      <button class="dock-btn" id="dockThemeBtn">
-        <span id="dockThemeIcon">◐</span>
-        <span class="dock-tip">切换深浅色</span>
+      <button class="dock-btn" id="dockThemeBtn" aria-label="深浅切换">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16Z" fill="currentColor" stroke="none"/></svg>
+        <span class="dock-tip">切换明暗</span>
       </button>
       <div class="dock-sep"></div>
-      <button class="dock-btn" id="dockAuthBtn">
-        <span id="dockAuthIcon">·</span>
-        <span class="dock-tip" id="dockAuthTip">作者直写解锁 (Shift+W)</span>
+      <button class="dock-btn" id="dockWriteBtn" style="display:none;" aria-label="写一条">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>
+        <span class="dock-tip">写一条 (N)</span>
       </button>
-      <button class="dock-btn accent" id="dockWriteBtn" style="display:none;">
-        <span>＋ 写一条</span>
-        <span class="dock-kbd">N</span>
+      <button class="dock-btn" id="dockAuthBtn" aria-label="作者直写">
+        <svg id="dockAuthSvg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+        <span class="dock-tip" id="dockAuthTip">作者解锁 (Shift+W)</span>
       </button>
     </div>
   </div>
 
-  <!-- Paco-style Command K Palette -->
+  <!-- Cmd+K Palette -->
   <div class="cmdk-overlay" id="cmdkOverlay">
     <div class="cmdk-card">
-      <div class="cmdk-input-wrap">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--ink-muted)" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <input type="text" class="cmdk-input" id="cmdkInput" placeholder="搜索笔记、高亮命中句，或输入 #标签…" autocomplete="off" />
-        <button class="ghost-btn" id="cmdkCloseBtn">ESC</button>
+      <div class="cmdk-head">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--ink-muted)" stroke-width="1.8"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
+        <input type="text" class="cmdk-input" id="cmdkInput" placeholder="搜索笔记或选择标签…" autocomplete="off" />
+        <button class="text-action" id="cmdkCloseBtn">ESC</button>
       </div>
       <div class="cmdk-body" id="cmdkBody"></div>
     </div>
@@ -1294,20 +1015,20 @@
   <!-- Non-blocking Side Composer -->
   <aside class="composer-drawer" id="composerDrawer" aria-hidden="true">
     <div class="composer-head">
-      <span id="composerModeLabel">写一条新笔记</span>
-      <button class="ghost-btn" id="closeComposerBtn">收起</button>
+      <span id="composerModeLabel">新笔记</span>
+      <button class="text-action" id="closeComposerBtn">收起</button>
     </div>
     <div class="composer-body">
       <input type="text" class="composer-title" id="composerTitle" placeholder="标题（留空即轻碎片）" />
-      <textarea class="composer-textarea" id="composerContent" placeholder="直接写下想法…&#10;&#10;· 敲 #1、#2 可引用旧笔记（阅读时悬停预览、点击横向叠开）&#10;· 支持 > 摘录、代码块、直接粘贴图片&#10;· 边写边滚动左侧旧笔记对照"></textarea>
+      <textarea class="composer-textarea" id="composerContent" placeholder="直接写下想法…&#10;&#10;· 敲 #1、#2 可引用旧笔记&#10;· 支持 > 摘录、代码块、直接粘贴图片"></textarea>
       <div class="composer-meta">
         <input type="text" class="composer-tags" id="composerTags" placeholder="标签，逗号或空格分隔（thinking, log, quote）" />
-        <div style="display:flex;align-items:center;justify-content:space-between;font-size:12.5px;color:var(--ink-soft);">
+        <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--ink-soft);">
           <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
             <input type="checkbox" id="composerFeatured" />
-            <span>置顶到精选脉络</span>
+            <span>标记为成型代表作</span>
           </label>
-          <label class="btn" style="cursor:pointer;">
+          <label class="text-action" style="cursor:pointer;">
             <span>插入图片</span>
             <input type="file" id="imageFileInput" accept="image/*" style="display:none;" />
           </label>
@@ -1315,7 +1036,7 @@
       </div>
     </div>
     <div class="composer-foot">
-      <span id="draftStatus" style="font-family:var(--font-mono);font-size:11px;color:var(--ink-muted);">草稿本地防丢</span>
+      <span id="draftStatus" style="font-size:11.5px;color:var(--ink-muted);">草稿本地保护</span>
       <button class="btn solid" id="publishNoteBtn">发布 · ⌘↵</button>
     </div>
   </aside>
@@ -1323,13 +1044,13 @@
   <!-- Auth Modal -->
   <div class="modal-overlay" id="authModal">
     <div class="modal-card">
-      <h2 style="font-family:var(--font-serif);font-size:18px;margin:0 0 6px;">解锁作者直写模式</h2>
-      <p style="font-size:13px;color:var(--ink-soft);margin:0;line-height:1.65;">粘贴 GitHub Personal Access Token（仅存本地浏览器）。解锁后可直接在底部 Dock 按 N 写笔记、原地编辑、传图和补追记。</p>
+      <div style="font-size:15px;font-weight:600;margin-bottom:6px;">作者直写模式</div>
+      <div style="font-size:13px;color:var(--ink-soft);line-height:1.6;">填入 GitHub Personal Access Token（仅保存于当前浏览器本地），解锁侧边直写、传图、编辑与追记。</div>
       <input type="password" class="modal-input" id="tokenInput" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" autocomplete="off" />
       <div style="display:flex;justify-content:flex-end;gap:8px;">
-        <button class="btn" id="clearTokenBtn" style="margin-right:auto;display:none;color:var(--accent);">退出写作</button>
+        <button class="btn" id="clearTokenBtn" style="margin-right:auto;display:none;">退出</button>
         <button class="btn" id="cancelAuthBtn">取消</button>
-        <button class="btn solid" id="saveTokenBtn">验证并解锁</button>
+        <button class="btn solid" id="saveTokenBtn">解锁</button>
       </div>
     </div>
   </div>
@@ -1337,12 +1058,11 @@
   <!-- Now Status Modal -->
   <div class="modal-overlay" id="nowModal">
     <div class="modal-card">
-      <h2 style="font-family:var(--font-serif);font-size:18px;margin:0 0 6px;">更新「当下状态」</h2>
-      <p style="font-size:13px;color:var(--ink-soft);margin:0;">一句话交代你此刻正在琢磨什么。</p>
-      <input type="text" class="modal-input" id="nowInput" style="font-family:var(--font-sans);" placeholder="例如：正在死磕一个想法，顺便记录日常拆解。" />
+      <div style="font-size:15px;font-weight:600;margin-bottom:6px;">更新当下状态</div>
+      <input type="text" class="modal-input" id="nowInput" style="font-family:var(--font-sans);" placeholder="一句诚实的近况。" />
       <div style="display:flex;justify-content:flex-end;gap:8px;">
         <button class="btn" id="cancelNowBtn">取消</button>
-        <button class="btn solid" id="saveNowBtn">保存上线</button>
+        <button class="btn solid" id="saveNowBtn">保存</button>
       </div>
     </div>
   </div>
@@ -1394,7 +1114,7 @@
         activeTag: null,
         searchQuery: '',
         monographMode: false,
-        paneStack: [], // Array of note numbers open horizontally
+        paneStack: [],
         editingNoteNumber: null,
         token: ''
       };
@@ -1411,7 +1131,7 @@
         el.textContent = msg;
         el.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
       }
 
       async function copyText(text, label = '已复制') {
@@ -1439,36 +1159,32 @@
       }
       function applyTheme(theme) {
         document.documentElement.setAttribute('data-theme', theme);
-        $('dockThemeIcon').textContent = theme === 'dark' ? '☀' : '◐';
         storageSet('notes_theme', theme);
       }
 
       function formatDate(iso) {
         const d = new Date(iso);
         if (isNaN(d.getTime())) return '';
-        return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
       }
 
-      function formatShortDate(iso) {
+      function formatDateTime(iso) {
         const d = new Date(iso);
         if (isNaN(d.getTime())) return '';
-        const now = new Date();
-        const md = `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
-        return d.getFullYear() === now.getFullYear() ? md : `${d.getFullYear()}.${md}`;
+        return `${formatDate(iso)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
       }
 
       function escapeHtml(s) {
         return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       }
 
-      // Analyze maturity (Maggie Appleton spectrum) & morphology
       function analyzeNote(note) {
         const body = (note.body || '').trim();
         const rawTitle = (note.title || '').trim();
         const isTitleless = !rawTitle || rawTitle === CONFIG.titlelessMarker;
-        const hasQuote = /^>\s/m.test(body);
-        const imgMatch = body.match(/!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/);
-        const firstImage = imgMatch ? imgMatch[1] : null;
+        const quoteLines = body.split('\n').filter((l) => l.trim().startsWith('>')).map((l) => l.replace(/^>\s?/, '').trim());
+        const firstQuote = quoteLines.length ? quoteLines.join(' ') : '';
+        const nonQuoteText = body.split('\n').filter((l) => !l.trim().startsWith('>')).join('\n').trim();
         const labels = (note.labels || []).map((l) => (typeof l === 'string' ? l : l.name));
         const isFeatured = labels.includes('featured');
         const plain = body
@@ -1482,21 +1198,14 @@
         let maturity = 'spark';
         if (isFeatured || (!isTitleless && (plain.length > 180 || /^#{1,3}\s/m.test(body)))) {
           maturity = 'essay';
-        } else if (hasQuote || (note.comments && note.comments > 0) || plain.length > 130 || !isTitleless) {
+        } else if (firstQuote || (note.comments && note.comments > 0) || plain.length > 130 || !isTitleless) {
           maturity = 'growing';
         }
 
-        const maturityMeta = {
-          spark: { glyph: '○', label: '碎片', cls: '' },
-          growing: { glyph: '◐', label: '生长中', cls: '' },
-          essay: { glyph: '●', label: '成型', cls: 'essay' }
-        }[maturity];
-
-        const displayTitle = isTitleless ? plain.slice(0, 28) + (plain.length > 28 ? '…' : '') : rawTitle;
-        return { isTitleless, maturity, maturityMeta, plain, firstImage, labels, isFeatured, displayTitle };
+        const displayTitle = isTitleless ? plain.slice(0, 32) + (plain.length > 32 ? '…' : '') : rawTitle;
+        return { isTitleless, maturity, plain, firstQuote, nonQuoteText, labels, isFeatured, displayTitle };
       }
 
-      // Markdown parser with Andy Matuschak #N cross-note links
       function renderMarkdown(md) {
         if (!md) return '';
         const codeBlocks = [];
@@ -1521,7 +1230,6 @@
             inQuote = false;
           }
         }
-
         function inlineFormat(s) {
           let out = escapeHtml(s);
           out = out.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, '<img src="$2" alt="$1" loading="lazy" />');
@@ -1530,11 +1238,9 @@
           out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
           out = out.replace(/\*([^*]+)\*/g, '<em>$1</em>');
           out = out.replace(/~~([^~]+)~~/g, '<del>$1</del>');
-          // Cross-reference #12 or [[#12]]
           out = out.replace(/(?:\[\[#(\d+)\]\]|(?<![A-Za-z0-9&])#(\d+)\b)/g, (m, g1, g2) => {
             const num = g1 || g2;
-            const exists = state.notes.some((n) => String(n.number) === String(num));
-            if (!exists) return m;
+            if (!state.notes.some((n) => String(n.number) === String(num))) return m;
             return `<button type="button" class="note-ref" data-ref-note="${num}">#${num}</button>`;
           });
           return out;
@@ -1596,10 +1302,10 @@
           ]);
           if (repoInfo && repoInfo.description) $('nowStatusText').textContent = repoInfo.description;
           state.notes = issues.filter((it) => !it.pull_request);
-          $('syncMeta').textContent = `已实时同步 · ${state.notes.length} 条笔记`;
+          $('syncMeta').textContent = `${state.notes.length} notes · live`;
         } catch {
           state.notes = FALLBACK_NOTES;
-          $('syncMeta').textContent = '预览模式（上线后自动实时同步）';
+          $('syncMeta').textContent = `${state.notes.length} notes · preview`;
         }
         renderAll();
         handleHashDeepLink();
@@ -1620,84 +1326,50 @@
         if (!query) return '';
         const idx = text.toLowerCase().indexOf(query.toLowerCase());
         if (idx === -1) return '';
-        const start = Math.max(0, idx - 34);
-        const end = Math.min(text.length, idx + query.length + 56);
+        const start = Math.max(0, idx - 32);
+        const end = Math.min(text.length, idx + query.length + 52);
         const slice = (start > 0 ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
         const re = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
         return escapeHtml(slice).replace(re, '<mark class="hit">$1</mark>');
       }
 
-      function renderSpectrumBar() {
-        $('maturityGroup').querySelectorAll('.spec-btn').forEach((btn) => {
+      function renderHeaderBar() {
+        $('maturityGroup').querySelectorAll('.filter-link').forEach((btn) => {
           btn.classList.toggle('active', btn.getAttribute('data-maturity') === state.maturityFilter);
         });
-        const chip = $('activeFilterChip');
         const hasExtra = Boolean(state.activeTag || state.searchQuery.trim());
-        chip.classList.toggle('visible', hasExtra);
+        $('activeFilterText').style.display = hasExtra ? 'inline' : 'none';
+        $('inlineMonographBtn').style.display = hasExtra ? 'inline' : 'none';
+        $('clearFilterBtn').style.display = hasExtra ? 'inline' : 'none';
         if (hasExtra) {
-          $('activeFilterLabel').textContent = state.activeTag ? `#${state.activeTag}` : `“${state.searchQuery.trim()}”`;
+          $('activeFilterText').textContent = state.activeTag ? `#${state.activeTag}` : `“${state.searchQuery.trim()}”`;
+          $('inlineMonographBtn').textContent = state.monographMode ? '返回索引' : '合集通读';
         }
-        const monoBtn = $('inlineMonographBtn');
-        monoBtn.style.display = hasExtra ? 'inline-flex' : 'none';
-        monoBtn.textContent = state.monographMode ? '返回时间流' : '合集通读';
-      }
-
-      function renderFeatured() {
-        const featured = state.notes.filter((n) => analyzeNote(n).isFeatured);
-        const shelf = $('featuredShelf');
-        if (!featured.length || state.activeTag || state.searchQuery.trim() || state.maturityFilter !== 'all' || state.monographMode) {
-          shelf.style.display = 'none';
-          return;
-        }
-        shelf.style.display = 'block';
-        $('featuredCount').textContent = `${featured.length}`;
-        $('featuredGrid').innerHTML = featured.slice(0, 4).map((note) => {
-          const info = analyzeNote(note);
-          return `
-            <button class="featured-tile" data-open-stack="${note.number}">
-              <div class="featured-tile-title">${escapeHtml(info.displayTitle)}</div>
-              <div class="featured-tile-excerpt">${escapeHtml(info.plain.slice(0, 88))}</div>
-              <div class="featured-tile-foot">
-                <span>${formatShortDate(note.created_at)}</span>
-                <span>${note.comments ? `${note.comments} 条追记` : '叠开深读 →'}</span>
-              </div>
-            </button>
-          `;
-        }).join('');
-        $('featuredGrid').querySelectorAll('[data-open-stack]').forEach((el) => {
-          el.addEventListener('click', () => openNoteInStack(Number(el.getAttribute('data-open-stack')), -1));
-        });
       }
 
       function renderFeed() {
         const filtered = getFilteredNotes();
         const feed = $('mainFeed');
         if (!filtered.length) {
-          feed.innerHTML = `<div class="empty-state">当前条件下没有匹配的笔记。</div>`;
+          feed.innerHTML = `<div class="empty-state">没有匹配的笔记。</div>`;
           return;
         }
 
         if (state.monographMode) {
           feed.innerHTML = `
-            <div class="monograph-bar">
-              <div>
-                <div style="font-family:var(--font-serif);font-size:17px;font-weight:700;">${state.activeTag ? '#' + escapeHtml(state.activeTag) : '筛选'} · 合集通读</div>
-                <div style="font-size:12.5px;color:var(--ink-muted);">按时间顺序串联 ${filtered.length} 条思考切片</div>
-              </div>
-              <div style="display:flex;gap:8px;">
-                <button class="btn" id="copyMonoBtn">复制全部 MD</button>
-                <button class="btn" id="exitMonoBtn">退出通读</button>
+            <div class="monograph-head">
+              <span style="font-size:13px;color:var(--ink-soft);">${state.activeTag ? '#' + escapeHtml(state.activeTag) : '筛选'} · 合集通读（${filtered.length} 条）</span>
+              <div style="display:flex;gap:14px;">
+                <button class="text-action" id="copyMonoBtn">复制全部 Markdown</button>
+                <button class="text-action" id="exitMonoBtn">退出通读</button>
               </div>
             </div>
             ${filtered.slice().reverse().map((note) => {
               const info = analyzeNote(note);
               return `
                 <article class="monograph-item">
-                  <div class="note-meta">
-                    <span>${formatDate(note.created_at)} · #${note.number}</span>
-                    <button class="ghost-btn" data-open-stack="${note.number}">叠开单篇 →</button>
-                  </div>
-                  ${!info.isTitleless ? `<h2 class="note-title" style="font-size:18.5px;" data-open-stack="${note.number}">${escapeHtml(note.title)}</h2>` : ''}
+                  <div style="font-family:var(--font-mono);font-size:11.5px;color:var(--ink-muted);margin-bottom:8px;">${formatDate(note.created_at)} · #${note.number}</div>
+                  ${!info.isTitleless ? `<h2 style="font-size:17px;font-weight:600;margin:0 0 10px;">${escapeHtml(note.title)}</h2>` : ''}
                   <div class="md">${renderMarkdown(note.body)}</div>
                 </article>
               `;
@@ -1705,7 +1377,7 @@
           `;
           $('copyMonoBtn').addEventListener('click', () => copyBundle(filtered));
           $('exitMonoBtn').addEventListener('click', () => { state.monographMode = false; renderAll(); });
-          wireNoteInteractions(feed, -1);
+          wireInteractions(feed, -1);
           return;
         }
 
@@ -1714,56 +1386,60 @@
           const info = analyzeNote(note);
           const visibleTags = info.labels.filter((l) => l !== 'featured');
           const hitHtml = q ? buildHitSnippet(info.plain, q) : '';
-          let contentHtml = '';
-          if (info.maturity === 'essay') {
-            const lead = info.plain.slice(0, 145) + (info.plain.length > 145 ? '…' : '');
-            contentHtml = `
-              ${!info.isTitleless ? `<h2 class="note-title" data-open-stack="${note.number}">${escapeHtml(note.title)}</h2>` : ''}
-              <div class="note-lead" data-open-stack="${note.number}">${escapeHtml(lead)}</div>
-              ${info.firstImage ? `<img class="note-thumb" src="${escapeHtml(info.firstImage)}" alt="配图" data-open-stack="${note.number}" loading="lazy" />` : ''}
+          const dateMeta = `${formatDate(note.created_at)}${note.comments ? ` · ${note.comments}` : ''}`;
+
+          let innerHtml = '';
+          if (!info.isTitleless) {
+            innerHtml = `
+              <div class="entry-top">
+                <h2 class="entry-title">${escapeHtml(note.title)}</h2>
+                <span class="entry-date">${dateMeta}</span>
+              </div>
+              <div class="entry-sub">${hitHtml || escapeHtml(info.plain.slice(0, 118))}</div>
+            `;
+          } else if (info.firstQuote) {
+            innerHtml = `
+              <div class="entry-top">
+                <div class="entry-quote">${escapeHtml(info.firstQuote)}</div>
+                <span class="entry-date">${dateMeta}</span>
+              </div>
+              ${info.nonQuoteText ? `<div class="entry-sub" style="color:var(--ink-soft);">${hitHtml || escapeHtml(info.nonQuoteText.slice(0, 140))}</div>` : ''}
             `;
           } else {
-            contentHtml = `
-              ${!info.isTitleless ? `<h2 class="note-title" style="font-size:18px;" data-open-stack="${note.number}">${escapeHtml(note.title)}</h2>` : ''}
-              <div class="note-spark md">${renderMarkdown(note.body)}</div>
+            innerHtml = `
+              <div class="entry-top">
+                <p class="entry-spark">${hitHtml || escapeHtml(info.plain)}</p>
+                <span class="entry-date">${dateMeta}</span>
+              </div>
             `;
           }
 
           return `
-            <article class="note-row">
-              <div class="note-meta">
-                <div class="note-meta-left">
-                  <span>${formatDate(note.created_at)}</span>
-                  <span class="maturity-pill"><span class="glyph ${info.maturityMeta.cls}">${info.maturityMeta.glyph}</span>${info.maturityMeta.label}</span>
-                  <span style="opacity:0.55;">#${note.number}</span>
+            <article class="note-entry" data-open-stack="${note.number}">
+              ${innerHtml}
+              ${visibleTags.length ? `
+                <div class="entry-meta-line">
+                  ${visibleTags.map((t) => `<button class="entry-tag-btn" data-tag="${escapeHtml(t)}">#${escapeHtml(t)}</button>`).join('')}
                 </div>
-                <div class="note-quick-actions">
-                  <button class="ghost-btn" data-copy-link="${note.number}">链接</button>
-                  <button class="ghost-btn" data-copy-md="${note.number}">MD</button>
-                  <button class="ghost-btn writer-only" data-edit-note="${note.number}">编辑</button>
-                </div>
-              </div>
-              ${contentHtml}
-              ${hitHtml ? `<div class="hit-box">${hitHtml}</div>` : ''}
-              <div class="note-foot">
-                <div class="tag-row">
-                  ${visibleTags.map((t) => `<button class="tag-link" data-tag="${escapeHtml(t)}">#${escapeHtml(t)}</button>`).join('')}
-                </div>
-                <div style="display:flex;align-items:center;gap:10px;">
-                  ${note.comments ? `<button class="append-chip" data-open-stack="${note.number}">${note.comments} 条追记</button>` : ''}
-                  <button class="open-pane-btn" data-open-stack="${note.number}">${info.maturity === 'essay' ? '叠开深读 →' : '展开 / 追记'}</button>
-                </div>
-              </div>
+              ` : ''}
             </article>
           `;
         }).join('')}</div>`;
 
-        wireNoteInteractions(feed, -1);
+        wireInteractions(feed, -1);
       }
 
-      function wireNoteInteractions(container, fromPaneIdx) {
+      function wireInteractions(container, fromPaneIdx) {
         container.querySelectorAll('[data-open-stack]').forEach((el) => {
           el.addEventListener('click', () => openNoteInStack(Number(el.getAttribute('data-open-stack')), fromPaneIdx));
+        });
+        container.querySelectorAll('[data-tag]').forEach((el) => {
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.activeTag = el.getAttribute('data-tag');
+            closeStack();
+            renderAll();
+          });
         });
         container.querySelectorAll('[data-ref-note]').forEach((el) => {
           const num = Number(el.getAttribute('data-ref-note'));
@@ -1775,72 +1451,41 @@
           el.addEventListener('mouseenter', (e) => showHoverPopover(num, e));
           el.addEventListener('mouseleave', hideHoverPopover);
         });
-        container.querySelectorAll('[data-tag]').forEach((el) => {
-          el.addEventListener('click', () => {
-            state.activeTag = el.getAttribute('data-tag');
-            closeStack();
-            renderAll();
-          });
-        });
-        container.querySelectorAll('[data-copy-link]').forEach((el) => {
-          el.addEventListener('click', () => {
-            const num = el.getAttribute('data-copy-link');
-            copyText(`${location.origin}${location.pathname}#note-${num}`, '单篇链接已复制');
-          });
-        });
-        container.querySelectorAll('[data-copy-md]').forEach((el) => {
-          el.addEventListener('click', () => {
-            const note = state.notes.find((n) => n.number === Number(el.getAttribute('data-copy-md')));
-            if (!note) return;
-            const info = analyzeNote(note);
-            copyText(`${info.isTitleless ? '' : '# ' + note.title + '\n\n'}${note.body}`, 'Markdown 已复制');
-          });
-        });
-        container.querySelectorAll('[data-edit-note]').forEach((el) => {
-          el.addEventListener('click', () => {
-            const note = state.notes.find((n) => n.number === Number(el.getAttribute('data-edit-note')));
-            if (note) openComposer(note);
-          });
-        });
       }
 
       function renderAll() {
-        renderSpectrumBar();
-        renderFeatured();
+        renderHeaderBar();
         renderFeed();
       }
 
-      // Hover Preview Popover (Andy Matuschak)
+      // Hover Preview Popover
       function showHoverPopover(noteNum, event) {
         const note = state.notes.find((n) => n.number === noteNum);
         if (!note) return;
         const info = analyzeNote(note);
-        $('hoverPopTitle').textContent = `${info.maturityMeta.glyph} ${info.displayTitle}`;
-        $('hoverPopBody').textContent = info.plain.slice(0, 180);
+        $('hoverPopTitle').textContent = info.displayTitle;
+        $('hoverPopBody').textContent = info.plain.slice(0, 170);
         const pop = $('hoverPopover');
         const rect = event.target.getBoundingClientRect();
-        const left = Math.min(window.innerWidth - 316, Math.max(12, rect.left));
-        const top = rect.bottom + 8 + 140 > window.innerHeight ? Math.max(12, rect.top - 130) : rect.bottom + 8;
+        const left = Math.min(window.innerWidth - 296, Math.max(12, rect.left));
+        const top = rect.bottom + 8 + 130 > window.innerHeight ? Math.max(12, rect.top - 120) : rect.bottom + 8;
         pop.style.left = `${left}px`;
         pop.style.top = `${top}px`;
         pop.classList.add('visible');
       }
+      function hideHoverPopover() { $('hoverPopover').classList.remove('visible'); }
 
-      function hideHoverPopover() {
-        $('hoverPopover').classList.remove('visible');
-      }
-
-      // Stacked Panes Workspace (Andy Matuschak)
+      // Andy Matuschak Stacked Panes
       function findRelatedNotes(note) {
         const info = analyzeNote(note);
         const myTags = info.labels.filter((l) => l !== 'featured');
         return state.notes
-          .filter((other) => other.number !== note.number)
-          .map((other) => {
-            const oInfo = analyzeNote(other);
-            const shared = oInfo.labels.filter((l) => myTags.includes(l)).length;
-            const mentions = (note.body || '').includes(`#${other.number}`) || (other.body || '').includes(`#${note.number}`) ? 3 : 0;
-            return { note: other, score: shared + mentions };
+          .filter((o) => o.number !== note.number)
+          .map((o) => {
+            const oi = analyzeNote(o);
+            const shared = oi.labels.filter((l) => myTags.includes(l)).length;
+            const mentions = (note.body || '').includes(`#${o.number}`) || (o.body || '').includes(`#${note.number}`) ? 3 : 0;
+            return { note: o, score: shared + mentions };
           })
           .filter((x) => x.score > 0)
           .sort((a, b) => b.score - a.score)
@@ -1853,12 +1498,10 @@
         if (fromPaneIdx === -1) {
           state.paneStack = [noteNum];
         } else {
-          const existingIdx = state.paneStack.indexOf(noteNum);
-          if (existingIdx !== -1) {
-            state.paneStack = state.paneStack.slice(0, existingIdx + 1);
-          } else {
-            state.paneStack = [...state.paneStack.slice(0, fromPaneIdx + 1), noteNum];
-          }
+          const existing = state.paneStack.indexOf(noteNum);
+          state.paneStack = existing !== -1
+            ? state.paneStack.slice(0, existing + 1)
+            : [...state.paneStack.slice(0, fromPaneIdx + 1), noteNum];
         }
         renderStack();
         try { history.replaceState(null, '', `#note-${noteNum}`); } catch {}
@@ -1876,7 +1519,6 @@
       function renderStack() {
         const ws = $('stackWorkspace');
         if (!state.paneStack.length) { closeStack(); return; }
-
         $('stackBackdrop').classList.add('open');
         ws.classList.add('open');
         ws.setAttribute('aria-hidden', 'false');
@@ -1886,58 +1528,49 @@
           if (!note) return '';
           const info = analyzeNote(note);
           const related = findRelatedNotes(note);
-          const leftOffset = idx * 40;
-
           return `
-            <section class="pane" data-pane-idx="${idx}" style="left:${leftOffset}px;z-index:${50 + idx};">
-              <div class="pane-spine" data-focus-pane="${idx}" title="点击聚焦此卡片">
-                <span class="pane-spine-num">#${note.number}</span>
+            <section class="pane" data-pane-idx="${idx}" style="left:${idx * 36}px;z-index:${50 + idx};">
+              <div class="pane-spine" data-focus-pane="${idx}">
+                <span class="pane-spine-num">${note.number}</span>
                 <span class="pane-spine-title">${escapeHtml(info.displayTitle)}</span>
-                <span class="glyph ${info.maturityMeta.cls}">${info.maturityMeta.glyph}</span>
+                <span class="pane-spine-num">·</span>
               </div>
               <div class="pane-main">
                 <div class="pane-head">
-                  <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--ink-muted);">${formatDate(note.created_at)}</span>
-                  <div style="display:flex;align-items:center;gap:4px;">
-                    <button class="ghost-btn" data-copy-link="${note.number}">链接</button>
-                    <button class="ghost-btn" data-copy-md="${note.number}">MD</button>
-                    <button class="ghost-btn writer-only" data-edit-note="${note.number}">编辑</button>
-                    <button class="ghost-btn writer-only" data-archive-note="${note.number}" style="color:var(--accent);">归档</button>
-                    <button class="ghost-btn" data-close-pane="${idx}">✕</button>
+                  <span style="font-family:var(--font-mono);font-size:11.5px;color:var(--ink-muted);">${formatDateTime(note.created_at)}</span>
+                  <div style="display:flex;align-items:center;gap:12px;">
+                    <button class="text-action" data-copy-link="${note.number}">链接</button>
+                    <button class="text-action" data-copy-md="${note.number}">MD</button>
+                    ${state.token ? `<button class="text-action" data-edit-note="${note.number}">编辑</button>` : ''}
+                    ${state.token ? `<button class="text-action" data-archive-note="${note.number}">归档</button>` : ''}
+                    <button class="text-action" data-close-pane="${idx}" style="font-size:14px;">×</button>
                   </div>
                 </div>
                 <div class="pane-scroll">
                   ${!info.isTitleless ? `<h1 class="pane-title">${escapeHtml(note.title)}</h1>` : ''}
-                  <div class="pane-submeta">
-                    <span>${info.maturityMeta.glyph} ${info.maturityMeta.label}</span>
-                    ${info.labels.map((l) => `<button class="tag-link" data-tag="${escapeHtml(l)}">#${escapeHtml(l)}</button>`).join('')}
+                  <div class="pane-meta">
+                    <span>#${note.number}</span>
+                    ${info.labels.filter((l) => l !== 'featured').map((l) => `<button class="entry-tag-btn" data-tag="${escapeHtml(l)}">#${escapeHtml(l)}</button>`).join('')}
                   </div>
                   <article class="md">${renderMarkdown(note.body)}</article>
 
                   ${related.length ? `
-                    <div class="related-strip">
-                      <div class="eyebrow"><span>关联思考 · 点击横向叠开</span><span>${related.length}</span></div>
-                      <div class="related-list">
-                        ${related.map((r) => {
-                          const rInfo = analyzeNote(r);
-                          return `
-                            <button class="related-item" data-ref-note="${r.number}">
-                              <span>${rInfo.maturityMeta.glyph} ${escapeHtml(rInfo.displayTitle)}</span>
-                              <span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-muted);">#${r.number} →</span>
-                            </button>
-                          `;
-                        }).join('')}
-                      </div>
+                    <div class="pane-section">
+                      <div class="pane-section-label"><span>关联笔记</span><span>点击叠开</span></div>
+                      ${related.map((r) => {
+                        const ri = analyzeNote(r);
+                        return `<button class="related-row" data-ref-note="${r.number}"><span>${escapeHtml(ri.displayTitle)}</span><span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-muted);">#${r.number}</span></button>`;
+                      }).join('')}
                     </div>
                   ` : ''}
 
-                  <div class="appends-box">
-                    <div class="eyebrow"><span>追记与演进 · APPENDS</span><span id="pane-append-cnt-${note.number}">${note.comments || 0}</span></div>
-                    <div id="pane-appends-${note.number}" style="font-size:13px;color:var(--ink-muted);">加载追记中…</div>
+                  <div class="pane-section">
+                    <div class="pane-section-label"><span>追记</span><span id="pane-append-cnt-${note.number}">${note.comments || 0}</span></div>
+                    <div id="pane-appends-${note.number}" style="font-size:13px;color:var(--ink-muted);">加载中…</div>
                     <div class="append-form">
-                      <textarea class="append-input" id="pane-append-in-${note.number}" placeholder="补一条追记…（⌘↵ 立即同步）"></textarea>
+                      <textarea class="append-input" id="pane-append-in-${note.number}" placeholder="补一条追记…（⌘↵ 提交）"></textarea>
                       <div style="display:flex;justify-content:flex-end;">
-                        <button class="btn solid" data-submit-append="${note.number}">追加一条</button>
+                        <button class="btn solid" data-submit-append="${note.number}">追加</button>
                       </div>
                     </div>
                   </div>
@@ -1947,47 +1580,50 @@
           `;
         }).join('');
 
-        // Wire interactions per pane
         ws.querySelectorAll('.pane').forEach((paneEl) => {
           const idx = Number(paneEl.getAttribute('data-pane-idx'));
-          wireNoteInteractions(paneEl, idx);
+          wireInteractions(paneEl, idx);
         });
-
         ws.querySelectorAll('[data-close-pane]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            const idx = Number(btn.getAttribute('data-close-pane'));
-            state.paneStack = state.paneStack.slice(0, idx);
+            state.paneStack = state.paneStack.slice(0, Number(btn.getAttribute('data-close-pane')));
             renderStack();
           });
         });
-
-        ws.querySelectorAll('[data-focus-pane]').forEach((spine) => {
-          spine.addEventListener('click', () => {
-            const idx = Number(spine.getAttribute('data-focus-pane'));
-            const pane = ws.querySelector(`.pane[data-pane-idx="${idx}"]`);
-            if (pane) pane.scrollIntoView({ behavior: 'smooth', inline: 'start' });
+        ws.querySelectorAll('[data-focus-pane]').forEach((sp) => {
+          sp.addEventListener('click', () => {
+            const p = ws.querySelector(`.pane[data-pane-idx="${sp.getAttribute('data-focus-pane')}"]`);
+            if (p) p.scrollIntoView({ behavior: 'smooth', inline: 'start' });
           });
         });
-
+        ws.querySelectorAll('[data-copy-link]').forEach((btn) => {
+          btn.addEventListener('click', () => copyText(`${location.origin}${location.pathname}#note-${btn.getAttribute('data-copy-link')}`, '链接已复制'));
+        });
+        ws.querySelectorAll('[data-copy-md]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const n = state.notes.find((x) => x.number === Number(btn.getAttribute('data-copy-md')));
+            if (!n) return;
+            const info = analyzeNote(n);
+            copyText(`${info.isTitleless ? '' : '# ' + n.title + '\n\n'}${n.body}`, 'Markdown 已复制');
+          });
+        });
+        ws.querySelectorAll('[data-edit-note]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const n = state.notes.find((x) => x.number === Number(btn.getAttribute('data-edit-note')));
+            if (n) openComposer(n);
+          });
+        });
         ws.querySelectorAll('[data-archive-note]').forEach((btn) => {
           btn.addEventListener('click', () => archiveNote(Number(btn.getAttribute('data-archive-note'))));
         });
-
         ws.querySelectorAll('[data-submit-append]').forEach((btn) => {
           const num = Number(btn.getAttribute('data-submit-append'));
           btn.addEventListener('click', () => submitAppend(num));
           const ta = $(`pane-append-in-${num}`);
-          if (ta) {
-            ta.addEventListener('keydown', (e) => {
-              if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); submitAppend(num); }
-            });
-          }
+          if (ta) ta.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); submitAppend(num); } });
         });
 
-        // Scroll horizontally to newest pane
-        setTimeout(() => { ws.scrollTo({ left: ws.scrollWidth, behavior: 'smooth' }); }, 40);
-
-        // Load appends for each open pane
+        setTimeout(() => ws.scrollTo({ left: ws.scrollWidth, behavior: 'smooth' }), 40);
         state.paneStack.forEach((num) => loadPaneAppends(num));
       }
 
@@ -1995,25 +1631,14 @@
         const note = state.notes.find((n) => n.number === noteNum);
         const box = $(`pane-appends-${noteNum}`);
         if (!note || !box) return;
-        if (!note.comments && !note._fallbackComments) {
-          box.innerHTML = '暂无追记。';
-          return;
-        }
-        if (note._fallbackComments) {
-          renderPaneAppends(noteNum, note._fallbackComments);
-          return;
-        }
-        if (state.commentsCache[noteNum]) {
-          renderPaneAppends(noteNum, state.commentsCache[noteNum]);
-          return;
-        }
+        if (!note.comments && !note._fallbackComments) { box.textContent = '暂无追记。'; return; }
+        if (note._fallbackComments) { renderPaneAppends(noteNum, note._fallbackComments); return; }
+        if (state.commentsCache[noteNum]) { renderPaneAppends(noteNum, state.commentsCache[noteNum]); return; }
         try {
           const comments = await ghFetch(`/repos/${CONFIG.owner}/${CONFIG.repo}/issues/${noteNum}/comments?per_page=100`);
           state.commentsCache[noteNum] = comments;
           renderPaneAppends(noteNum, comments);
-        } catch {
-          box.innerHTML = '追记加载失败。';
-        }
+        } catch { box.textContent = '加载失败。'; }
       }
 
       function renderPaneAppends(noteNum, comments) {
@@ -2021,10 +1646,10 @@
         const cnt = $(`pane-append-cnt-${noteNum}`);
         if (!box) return;
         if (cnt) cnt.textContent = `${comments.length}`;
-        if (!comments.length) { box.innerHTML = '暂无追记。'; return; }
+        if (!comments.length) { box.textContent = '暂无追记。'; return; }
         box.innerHTML = comments.map((c) => `
-          <div class="append-entry">
-            <div class="append-ts">${formatDate(c.created_at)}</div>
+          <div class="append-item">
+            <div class="append-ts">${formatDateTime(c.created_at)}</div>
             <div class="md" style="font-size:14px;color:var(--ink);">${renderMarkdown(c.body)}</div>
           </div>
         `).join('');
@@ -2048,10 +1673,8 @@
           if (note) note.comments = (note.comments || 0) + 1;
           renderPaneAppends(noteNum, state.commentsCache[noteNum]);
           renderFeed();
-          showToast('追记已同步');
-        } catch {
-          showToast('追加失败，请检查 Token');
-        }
+          showToast('已追加');
+        } catch { showToast('追加失败'); }
       }
 
       async function archiveNote(noteNum) {
@@ -2066,23 +1689,18 @@
           state.paneStack = state.paneStack.filter((n) => n !== noteNum);
           renderStack();
           renderAll();
-          showToast('已归档（可在 GitHub Closed Issues 找回）');
-        } catch {
-          showToast('归档失败');
-        }
+          showToast('已归档');
+        } catch { showToast('归档失败'); }
       }
 
-      // Command K Palette
+      // Cmd+K Palette
       function openCmdk() {
         $('cmdkOverlay').classList.add('open');
         $('cmdkInput').value = state.searchQuery;
         renderCmdkBody();
         setTimeout(() => $('cmdkInput').focus(), 40);
       }
-
-      function closeCmdk() {
-        $('cmdkOverlay').classList.remove('open');
-      }
+      function closeCmdk() { $('cmdkOverlay').classList.remove('open'); }
 
       function renderCmdkBody() {
         const q = $('cmdkInput').value.trim();
@@ -2092,8 +1710,7 @@
           if (name !== 'featured') tagCounts[name] = (tagCounts[name] || 0) + 1;
         }));
         const tags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]);
-
-        const matchedNotes = state.notes.filter((n) => {
+        const matched = state.notes.filter((n) => {
           if (!q) return true;
           const info = analyzeNote(n);
           return `${n.title || ''} ${n.body || ''} ${info.labels.join(' ')}`.toLowerCase().includes(q.toLowerCase());
@@ -2101,67 +1718,31 @@
 
         let html = '';
         if (q) {
-          html += `
-            <button class="cmdk-item" id="cmdkApplyFilter">
-              <div class="cmdk-item-top"><span>在主页筛选 “${escapeHtml(q)}”</span><span style="font-family:var(--font-mono);font-size:11px;color:var(--accent);">${matchedNotes.length} 条</span></div>
+          html += `<button class="cmdk-item" id="cmdkApplyFilter"><div style="display:flex;justify-content:space-between;font-size:13.5px;"><span>在首页筛选 “${escapeHtml(q)}”</span><span style="color:var(--ink-muted);">${matched.length} 条</span></div></button>`;
+        }
+        if (tags.length && !q) {
+          html += `<div class="cmdk-label">标签</div><div style="display:flex;gap:10px;flex-wrap:wrap;padding:4px 10px 10px;">${tags.map(([t, c]) => `<button class="text-action" data-cmdk-tag="${escapeHtml(t)}">#${escapeHtml(t)} (${c})</button>`).join('')}</div>`;
+        }
+        html += `<div class="cmdk-label">${q ? '匹配笔记' : '最近'}</div>`;
+        html += matched.length ? matched.map((n) => {
+          const info = analyzeNote(n);
+          return `
+            <button class="cmdk-item" data-cmdk-open="${n.number}">
+              <div style="display:flex;justify-content:space-between;font-size:13.5px;font-weight:500;">
+                <span>${escapeHtml(info.displayTitle)}</span>
+                <span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-muted);">${formatDate(n.created_at)}</span>
+              </div>
+              <div style="font-size:12.5px;color:var(--ink-muted);">${q ? buildHitSnippet(info.plain, q) : escapeHtml(info.plain.slice(0, 72))}</div>
             </button>
           `;
-        }
-
-        if (tags.length && !q) {
-          html += `<div class="cmdk-section-label">主题标签 · 点击筛选或合集通读</div>`;
-          html += `<div style="display:flex;gap:6px;flex-wrap:wrap;padding:4px 8px 10px;">
-            ${tags.map(([t, c]) => `<button class="btn" data-cmdk-tag="${escapeHtml(t)}">#${escapeHtml(t)} <span style="opacity:0.55;">${c}</span></button>`).join('')}
-          </div>`;
-        }
-
-        html += `<div class="cmdk-section-label">${q ? '命中笔记' : '最近笔记'}</div>`;
-        if (!matchedNotes.length) {
-          html += `<div style="padding:18px;text-align:center;font-size:13px;color:var(--ink-muted);">没有匹配结果</div>`;
-        } else {
-          html += matchedNotes.map((n) => {
-            const info = analyzeNote(n);
-            const snippet = q ? buildHitSnippet(info.plain, q) : escapeHtml(info.plain.slice(0, 74));
-            return `
-              <button class="cmdk-item" data-cmdk-open="${n.number}">
-                <div class="cmdk-item-top">
-                  <span>${info.maturityMeta.glyph} ${escapeHtml(info.displayTitle)}</span>
-                  <span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-muted);">${formatShortDate(n.created_at)}</span>
-                </div>
-                <div class="cmdk-item-sub">${snippet}</div>
-              </button>
-            `;
-          }).join('');
-        }
+        }).join('') : `<div style="padding:18px;text-align:center;font-size:13px;color:var(--ink-muted);">无匹配结果</div>`;
 
         const body = $('cmdkBody');
         body.innerHTML = html;
-
         const applyBtn = $('cmdkApplyFilter');
-        if (applyBtn) {
-          applyBtn.addEventListener('click', () => {
-            state.searchQuery = q;
-            closeCmdk();
-            closeStack();
-            renderAll();
-          });
-        }
-        body.querySelectorAll('[data-cmdk-tag]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.activeTag = btn.getAttribute('data-cmdk-tag');
-            state.searchQuery = '';
-            closeCmdk();
-            closeStack();
-            renderAll();
-          });
-        });
-        body.querySelectorAll('[data-cmdk-open]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            const num = Number(btn.getAttribute('data-cmdk-open'));
-            closeCmdk();
-            openNoteInStack(num, -1);
-          });
-        });
+        if (applyBtn) applyBtn.addEventListener('click', () => { state.searchQuery = q; closeCmdk(); closeStack(); renderAll(); });
+        body.querySelectorAll('[data-cmdk-tag]').forEach((b) => b.addEventListener('click', () => { state.activeTag = b.getAttribute('data-cmdk-tag'); state.searchQuery = ''; closeCmdk(); closeStack(); renderAll(); }));
+        body.querySelectorAll('[data-cmdk-open]').forEach((b) => b.addEventListener('click', () => { closeCmdk(); openNoteInStack(Number(b.getAttribute('data-cmdk-open')), -1); }));
       }
 
       function copyBundle(list) {
@@ -2169,7 +1750,7 @@
           const info = analyzeNote(n);
           return `## ${info.isTitleless ? formatDate(n.created_at) : n.title}\n\n${n.body}`;
         }).join('\n\n---\n\n');
-        copyText(md, `已复制 ${list.length} 条笔记 Markdown`);
+        copyText(md, `已复制 ${list.length} 条 Markdown`);
       }
 
       // Composer
@@ -2183,9 +1764,9 @@
           $('composerContent').value = noteToEdit.body || '';
           $('composerTags').value = info.labels.filter((l) => l !== 'featured').join(', ');
           $('composerFeatured').checked = info.isFeatured;
-          $('publishNoteBtn').textContent = '保存修改 · ⌘↵';
+          $('publishNoteBtn').textContent = '保存 · ⌘↵';
         } else {
-          $('composerModeLabel').textContent = '写一条新笔记';
+          $('composerModeLabel').textContent = '新笔记';
           $('composerTitle').value = storageGet('draft_title', '');
           $('composerContent').value = storageGet('draft_body', '');
           $('composerTags').value = storageGet('draft_tags', '');
@@ -2195,7 +1776,7 @@
         $('composerDrawer').classList.add('open');
         $('composerDrawer').setAttribute('aria-hidden', 'false');
         document.body.classList.add('composer-open');
-        setTimeout(() => $('composerContent').focus(), 160);
+        setTimeout(() => $('composerContent').focus(), 140);
       }
 
       function closeComposer() {
@@ -2209,20 +1790,19 @@
         storageSet('draft_title', $('composerTitle').value);
         storageSet('draft_body', $('composerContent').value);
         storageSet('draft_tags', $('composerTags').value);
-        $('draftStatus').textContent = '草稿已自动保存';
+        $('draftStatus').textContent = '草稿已保存';
       }
 
       async function publishNote() {
         const body = $('composerContent').value.trim();
-        if (!body) { showToast('先写点内容再发布'); return; }
+        if (!body) { showToast('先写点内容'); return; }
         const title = $('composerTitle').value.trim() || CONFIG.titlelessMarker;
         const labels = $('composerTags').value.split(/[,，\s]+/).map((s) => s.replace(/^#/, '').trim()).filter(Boolean);
         if ($('composerFeatured').checked && !labels.includes('featured')) labels.push('featured');
 
         const btn = $('publishNoteBtn');
         const prev = btn.textContent;
-        btn.disabled = true;
-        btn.textContent = '同步中…';
+        btn.disabled = true; btn.textContent = '同步中…';
         try {
           if (state.editingNoteNumber) {
             const updated = await ghFetch(`/repos/${CONFIG.owner}/${CONFIG.repo}/issues/${state.editingNoteNumber}`, {
@@ -2232,7 +1812,7 @@
             });
             const i = state.notes.findIndex((n) => n.number === updated.number);
             if (i !== -1) state.notes[i] = updated;
-            showToast('修改已实时同步');
+            showToast('已同步');
             if (state.paneStack.includes(updated.number)) renderStack();
           } else {
             const created = await ghFetch(`/repos/${CONFIG.owner}/${CONFIG.repo}/issues`, {
@@ -2242,21 +1822,17 @@
             });
             state.notes.unshift(created);
             storageRemove('draft_title'); storageRemove('draft_body'); storageRemove('draft_tags');
-            showToast('新笔记已发布上线');
+            showToast('已发布');
           }
           renderAll();
           closeComposer();
-        } catch {
-          showToast('同步失败，请检查 Token 权限');
-        } finally {
-          btn.disabled = false;
-          btn.textContent = prev;
-        }
+        } catch { showToast('同步失败'); }
+        finally { btn.disabled = false; btn.textContent = prev; }
       }
 
       async function uploadImageFile(file) {
         if (!state.token || !file) return;
-        showToast('正在上传图片…');
+        showToast('上传图片中…');
         const reader = new FileReader();
         reader.onload = async () => {
           try {
@@ -2274,33 +1850,29 @@
             ta.value = ta.value.slice(0, pos) + `\n![image](${rawUrl})\n` + ta.value.slice(pos);
             saveDraftLocally();
             showToast('图片已插入');
-          } catch {
-            showToast('图片上传失败');
-          }
+          } catch { showToast('上传失败'); }
         };
         reader.readAsDataURL(file);
       }
 
-      // Writer Auth & Now Status
       function applyWriterMode(token) {
         state.token = token || '';
         const active = Boolean(state.token);
         document.body.classList.toggle('writer-mode', active);
         $('dockWriteBtn').style.display = active ? 'inline-flex' : 'none';
-        $('dockAuthIcon').textContent = active ? '●' : '·';
-        $('dockAuthTip').textContent = active ? '写作模式已解锁' : '作者直写解锁 (Shift+W)';
+        $('dockAuthTip').textContent = active ? '作者已解锁' : '作者解锁 (Shift+W)';
         $('clearTokenBtn').style.display = active ? 'inline-flex' : 'none';
       }
 
       function openAuthModal() {
         $('tokenInput').value = state.token || '';
         $('authModal').classList.add('open');
-        setTimeout(() => $('tokenInput').focus(), 60);
+        setTimeout(() => $('tokenInput').focus(), 50);
       }
 
       async function verifyToken() {
         const val = $('tokenInput').value.trim();
-        if (!val) { showToast('请先填入 Token'); return; }
+        if (!val) { showToast('请填入 Token'); return; }
         const btn = $('saveTokenBtn');
         btn.disabled = true; btn.textContent = '验证中…';
         try {
@@ -2308,16 +1880,12 @@
             headers: { 'Authorization': `Bearer ${val}`, 'Accept': 'application/vnd.github+json' }
           });
           if (!res.ok) throw new Error();
-          const u = await res.json();
           storageSet('gh_writer_token', val);
           applyWriterMode(val);
           $('authModal').classList.remove('open');
-          showToast(`已解锁写作，欢迎 ${u.login}`);
-        } catch {
-          showToast('Token 无效，请重试');
-        } finally {
-          btn.disabled = false; btn.textContent = '验证并解锁';
-        }
+          showToast('已解锁直写');
+        } catch { showToast('Token 无效'); }
+        finally { btn.disabled = false; btn.textContent = '解锁'; }
       }
 
       async function saveNowStatus() {
@@ -2333,12 +1901,9 @@
           });
           $('nowStatusText').textContent = text;
           $('nowModal').classList.remove('open');
-          showToast('当下状态已上线');
-        } catch {
-          showToast('更新失败');
-        } finally {
-          btn.disabled = false; btn.textContent = '保存上线';
-        }
+          showToast('状态已更新');
+        } catch { showToast('更新失败'); }
+        finally { btn.disabled = false; btn.textContent = '保存'; }
       }
 
       function handleHashDeepLink() {
@@ -2348,128 +1913,68 @@
 
       function bindEvents() {
         $('homeResetBtn').addEventListener('click', () => {
-          state.maturityFilter = 'all';
-          state.activeTag = null;
-          state.searchQuery = '';
-          state.monographMode = false;
-          closeStack();
-          renderAll();
+          state.maturityFilter = 'all'; state.activeTag = null; state.searchQuery = ''; state.monographMode = false;
+          closeStack(); renderAll();
         });
-
-        $('maturityGroup').querySelectorAll('.spec-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.maturityFilter = btn.getAttribute('data-maturity');
-            renderAll();
-          });
+        $('maturityGroup').querySelectorAll('.filter-link').forEach((btn) => {
+          btn.addEventListener('click', () => { state.maturityFilter = btn.getAttribute('data-maturity'); renderAll(); });
         });
+        $('clearFilterBtn').addEventListener('click', () => { state.activeTag = null; state.searchQuery = ''; state.monographMode = false; renderAll(); });
+        $('inlineMonographBtn').addEventListener('click', () => { state.monographMode = !state.monographMode; renderAll(); });
 
-        $('clearFilterBtn').addEventListener('click', () => {
-          state.activeTag = null;
-          state.searchQuery = '';
-          state.monographMode = false;
-          renderAll();
-        });
-
-        $('inlineMonographBtn').addEventListener('click', () => {
-          state.monographMode = !state.monographMode;
-          renderAll();
-        });
-
-        // Dock
         $('dockSearchBtn').addEventListener('click', openCmdk);
         $('dockRandomBtn').addEventListener('click', () => {
           if (!state.notes.length) return;
-          const pick = state.notes[Math.floor(Math.random() * state.notes.length)];
-          openNoteInStack(pick.number, -1);
+          openNoteInStack(state.notes[Math.floor(Math.random() * state.notes.length)].number, -1);
         });
         $('dockThemeBtn').addEventListener('click', () => {
-          const cur = document.documentElement.getAttribute('data-theme');
-          applyTheme(cur === 'dark' ? 'light' : 'dark');
+          applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
         });
         $('dockAuthBtn').addEventListener('click', openAuthModal);
         $('dockWriteBtn').addEventListener('click', () => openComposer(null));
 
-        // Stack Backdrop
         $('stackBackdrop').addEventListener('click', closeStack);
-        $('stackWorkspace').addEventListener('click', (e) => {
-          if (e.target === $('stackWorkspace')) closeStack();
-        });
+        $('stackWorkspace').addEventListener('click', (e) => { if (e.target === $('stackWorkspace')) closeStack(); });
 
-        // CmdK
         $('cmdkCloseBtn').addEventListener('click', closeCmdk);
         $('cmdkOverlay').addEventListener('click', (e) => { if (e.target === $('cmdkOverlay')) closeCmdk(); });
         $('cmdkInput').addEventListener('input', renderCmdkBody);
         $('cmdkInput').addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') {
-            state.searchQuery = $('cmdkInput').value.trim();
-            closeCmdk();
-            closeStack();
-            renderAll();
-          }
+          if (e.key === 'Enter') { state.searchQuery = $('cmdkInput').value.trim(); closeCmdk(); closeStack(); renderAll(); }
         });
 
-        // Composer
         $('closeComposerBtn').addEventListener('click', closeComposer);
         $('publishNoteBtn').addEventListener('click', publishNote);
         ['composerTitle', 'composerContent', 'composerTags'].forEach((id) => $(id).addEventListener('input', saveDraftLocally));
-        $('composerContent').addEventListener('keydown', (e) => {
-          if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); publishNote(); }
-        });
+        $('composerContent').addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); publishNote(); } });
         $('composerContent').addEventListener('paste', (e) => {
           const items = e.clipboardData && e.clipboardData.items;
           if (!items) return;
-          for (const item of items) {
-            if (item.type.startsWith('image/')) { e.preventDefault(); uploadImageFile(item.getAsFile()); break; }
-          }
+          for (const item of items) { if (item.type.startsWith('image/')) { e.preventDefault(); uploadImageFile(item.getAsFile()); break; } }
         });
-        $('imageFileInput').addEventListener('change', (e) => {
-          if (e.target.files && e.target.files[0]) { uploadImageFile(e.target.files[0]); e.target.value = ''; }
-        });
+        $('imageFileInput').addEventListener('change', (e) => { if (e.target.files && e.target.files[0]) { uploadImageFile(e.target.files[0]); e.target.value = ''; } });
 
-        // Modals
         $('cancelAuthBtn').addEventListener('click', () => $('authModal').classList.remove('open'));
         $('saveTokenBtn').addEventListener('click', verifyToken);
-        $('clearTokenBtn').addEventListener('click', () => {
-          storageRemove('gh_writer_token');
-          applyWriterMode('');
-          closeComposer();
-          $('authModal').classList.remove('open');
-          showToast('已退出写作模式');
-        });
-        $('editNowBtn').addEventListener('click', () => {
-          $('nowInput').value = $('nowStatusText').textContent;
-          $('nowModal').classList.add('open');
-          setTimeout(() => $('nowInput').focus(), 60);
-        });
+        $('clearTokenBtn').addEventListener('click', () => { storageRemove('gh_writer_token'); applyWriterMode(''); closeComposer(); $('authModal').classList.remove('open'); showToast('已退出'); });
+        $('editNowBtn').addEventListener('click', () => { $('nowInput').value = $('nowStatusText').textContent; $('nowModal').classList.add('open'); setTimeout(() => $('nowInput').focus(), 50); });
         $('cancelNowBtn').addEventListener('click', () => $('nowModal').classList.remove('open'));
         $('saveNowBtn').addEventListener('click', saveNowStatus);
 
-        // Global shortcuts
         document.addEventListener('keydown', (e) => {
           const tag = document.activeElement && document.activeElement.tagName;
           const typing = tag === 'INPUT' || tag === 'TEXTAREA';
           if (e.key === 'Escape') {
-            closeCmdk();
-            closeComposer();
-            $('authModal').classList.remove('open');
-            $('nowModal').classList.remove('open');
-            if (state.paneStack.length) {
-              state.paneStack.pop();
-              renderStack();
-            }
+            closeCmdk(); closeComposer(); $('authModal').classList.remove('open'); $('nowModal').classList.remove('open');
+            if (state.paneStack.length) { state.paneStack.pop(); renderStack(); }
             return;
           }
-          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-            e.preventDefault();
-            openCmdk();
-            return;
-          }
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdk(); return; }
           if (typing) return;
           if (e.key === '/') { e.preventDefault(); openCmdk(); }
           else if (e.key.toLowerCase() === 'n' && state.token) { e.preventDefault(); openComposer(null); }
           else if (e.shiftKey && e.key.toLowerCase() === 'w') { e.preventDefault(); openAuthModal(); }
         });
-
         window.addEventListener('hashchange', handleHashDeepLink);
       }
 
