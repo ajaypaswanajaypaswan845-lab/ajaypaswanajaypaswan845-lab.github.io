@@ -1,4 +1,4 @@
-// Main Application Orchestrator
+// Main Application Orchestrator — V6 Full Tactile & Physical Micro-Interactions
 import {
   CONFIG,
   FALLBACK_NOTES,
@@ -13,6 +13,7 @@ import {
   isSoundEnabled,
   setSoundEnabled,
   playTick,
+  playKeystroke,
   playPaperLift,
   playPaperSettle
 } from './sound.js';
@@ -26,7 +27,9 @@ import {
   updateOcclusionShadows,
   showInertialPopover,
   moveInertialPopover,
-  hideInertialPopover
+  hideInertialPopover,
+  transitionThemeFromPoint,
+  morphButtonText
 } from './physics.js';
 import {
   storageGet,
@@ -53,6 +56,8 @@ const state = {
   liftedNoteNum: null,
   liftedOriginRect: null,
   editingNoteNumber: null,
+  selectedQuoteText: '',
+  selectedQuoteSourceNum: null,
   token: ''
 };
 
@@ -67,12 +72,12 @@ function showToast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
 }
 
-async function copyText(text, label = '已复制') {
+async function copyText(text, label = '已复制', silent = false) {
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       await navigator.clipboard.writeText(text);
-      showToast(label);
-      return;
+      if (!silent) showToast(label);
+      return true;
     }
   } catch {}
   const ta = document.createElement('textarea');
@@ -81,8 +86,10 @@ async function copyText(text, label = '已复制') {
   ta.style.opacity = '0';
   document.body.appendChild(ta);
   ta.select();
-  try { document.execCommand('copy'); showToast(label); } catch { showToast('复制失败'); }
+  let ok = false;
+  try { document.execCommand('copy'); ok = true; if (!silent) showToast(label); } catch { if (!silent) showToast('复制失败'); }
   document.body.removeChild(ta);
+  return ok;
 }
 
 function initTheme() {
@@ -137,6 +144,75 @@ function getFilteredNotes() {
   });
 }
 
+/* ============================================
+   V6 FEATURE 1: VERNIER CALIPER EDGE SCRUBBER
+   ============================================ */
+let lastVernierIdx = -1;
+
+function renderVernierRail(filtered) {
+  const rail = $('vernierRail');
+  const label = $('vernierLabel');
+  if (!rail || !label) return;
+  if (!filtered.length || state.monographMode) {
+    rail.innerHTML = '';
+    label.classList.remove('visible');
+    return;
+  }
+
+  rail.innerHTML = filtered.map((n, idx) =>
+    `<button class="vernier-tick" data-vernier-idx="${idx}" data-vernier-num="${n.number}" aria-label="#${n.number}"></button>`
+  ).join('');
+
+  const ticks = Array.from(rail.querySelectorAll('.vernier-tick'));
+
+  rail.onmousemove = (e) => {
+    let closestIdx = 0;
+    let closestDist = Infinity;
+    ticks.forEach((tick, i) => {
+      const r = tick.getBoundingClientRect();
+      const cy = r.top + r.height / 2;
+      const d = Math.abs(e.clientY - cy);
+      if (d < closestDist) { closestDist = d; closestIdx = i; }
+      const inf = Math.max(0, 1 - d / 56);
+      const w = 10 + inf * inf * 22;
+      tick.style.width = `${w.toFixed(1)}px`;
+      tick.classList.toggle('active', d < 8);
+    });
+
+    if (closestIdx !== lastVernierIdx) {
+      lastVernierIdx = closestIdx;
+      playTick(2350, 0.011);
+    }
+    const activeNote = filtered[closestIdx];
+    const activeTick = ticks[closestIdx];
+    if (activeNote && activeTick) {
+      const tr = activeTick.getBoundingClientRect();
+      const info = analyzeNote(activeNote);
+      label.textContent = `${formatDate(activeNote.created_at)} · ${info.displayTitle}`;
+      label.style.top = `${tr.top + tr.height / 2}px`;
+      label.classList.add('visible');
+    }
+  };
+
+  rail.onmouseleave = () => {
+    lastVernierIdx = -1;
+    ticks.forEach((t) => { t.style.width = '10px'; t.classList.remove('active'); });
+    label.classList.remove('visible');
+  };
+
+  ticks.forEach((tick) => {
+    tick.addEventListener('click', () => {
+      const num = Number(tick.getAttribute('data-vernier-num'));
+      const row = $(`feed-entry-${num}`);
+      if (row) {
+        row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => glideHoverPlate($('streamWrap'), $('hoverPlate'), row), 220);
+        playTick(1700, 0.025);
+      }
+    });
+  });
+}
+
 function renderContextStrip() {
   const hasExtra = Boolean(state.activeTag || state.searchQuery.trim());
   $('activeContext').classList.toggle('visible', hasExtra);
@@ -149,6 +225,7 @@ function renderContextStrip() {
 function renderFeed() {
   hideHoverPlate($('hoverPlate'));
   const filtered = getFilteredNotes();
+  renderVernierRail(filtered);
   const feed = $('mainFeed');
   if (!filtered.length) {
     feed.innerHTML = `<div class="empty-state">当前条件下没有匹配的笔记。</div>`;
@@ -175,7 +252,11 @@ function renderFeed() {
         `;
       }).join('')}
     `;
-    $('copyMonoBtn').addEventListener('click', () => copyBundle(filtered));
+    $('copyMonoBtn').addEventListener('click', (e) => {
+      playTick(1800);
+      copyBundle(filtered, true);
+      morphButtonText(e.currentTarget, '✓ 已复制');
+    });
     $('exitMonoBtn').addEventListener('click', () => { playTick(1400); state.monographMode = false; renderAll(true); });
     wireInteractions(feed, -1);
     return;
@@ -308,6 +389,13 @@ function findRelatedNotes(note) {
     .map((x) => x.note);
 }
 
+function getNextNoteInStream(noteNum) {
+  const list = getFilteredNotes();
+  const idx = list.findIndex((n) => n.number === noteNum);
+  if (idx === -1 || list.length <= 1) return null;
+  return list[(idx + 1) % list.length];
+}
+
 function setLiftedRow(noteNum) {
   document.querySelectorAll('.note-entry.lifted').forEach((el) => el.classList.remove('lifted'));
   state.liftedNoteNum = noteNum;
@@ -319,6 +407,7 @@ function setLiftedRow(noteNum) {
 
 function openNoteInStack(noteNum, fromPaneIdx, originRect = null) {
   if (!state.notes.some((n) => n.number === noteNum)) return;
+  hideSelectionChip();
   const isFreshOpen = fromPaneIdx === -1;
 
   if (isFreshOpen) {
@@ -339,6 +428,7 @@ function openNoteInStack(noteNum, fromPaneIdx, originRect = null) {
 
 function closeStack(instant = false) {
   if (!state.paneStack.length) return;
+  hideSelectionChip();
   const ws = $('stackWorkspace');
   const firstPane = ws.querySelector('.pane[data-pane-idx="0"]');
   const originEl = state.liftedNoteNum !== null ? $(`feed-entry-${state.liftedNoteNum}`) : null;
@@ -365,6 +455,56 @@ function closeStack(instant = false) {
   try { history.replaceState(null, '', location.pathname); } catch {}
 }
 
+/* ============================================
+   V6 FEATURE 3: OVERSCROLL TENSION PAGE-FLIP
+   ============================================ */
+function wireOverscrollFlip(scrollEl, paneIdx, nextNote) {
+  if (!scrollEl || !nextNote) return;
+  const arc = scrollEl.querySelector('.pull-arc-fg');
+  const cue = scrollEl.querySelector('.next-pull-cue');
+  if (!arc || !cue) return;
+
+  const CIRC = 62.83;
+  let tension = 0;
+  let decayTimer = null;
+  let flipped = false;
+
+  function renderTension() {
+    arc.style.strokeDashoffset = `${(CIRC * (1 - tension)).toFixed(2)}`;
+    cue.style.transform = `translateY(${(-tension * 6).toFixed(1)}px)`;
+  }
+
+  scrollEl.addEventListener('wheel', (e) => {
+    if (flipped) return;
+    const atBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 6;
+    if (atBottom && e.deltaY > 0) {
+      tension = Math.min(1, tension + e.deltaY / 260);
+      renderTension();
+      clearTimeout(decayTimer);
+      if (tension >= 1) {
+        flipped = true;
+        playTick(1400, 0.045);
+        playPaperLift();
+        state.paneStack[paneIdx] = nextNote.number;
+        if (paneIdx === 0) setLiftedRow(nextNote.number);
+        renderStack(null);
+      } else {
+        decayTimer = setTimeout(() => {
+          tension = 0;
+          renderTension();
+        }, 240);
+      }
+    }
+  }, { passive: true });
+
+  cue.addEventListener('click', () => {
+    playPaperLift();
+    state.paneStack[paneIdx] = nextNote.number;
+    if (paneIdx === 0) setLiftedRow(nextNote.number);
+    renderStack(null);
+  });
+}
+
 function renderStack(flipOriginRect = null) {
   const ws = $('stackWorkspace');
   if (!state.paneStack.length) { closeStack(true); return; }
@@ -378,9 +518,11 @@ function renderStack(flipOriginRect = null) {
     if (!note) return '';
     const info = analyzeNote(note);
     const related = findRelatedNotes(note);
+    const nextNote = getNextNoteInStream(note.number);
+    const nextInfo = nextNote ? analyzeNote(nextNote) : null;
     const animClass = (idx === 0 && flipOriginRect) ? '' : 'slide-in';
     return `
-      <section class="pane ${animClass}" data-pane-idx="${idx}" style="left:${idx * 38}px;z-index:${50 + idx};">
+      <section class="pane ${animClass}" data-pane-idx="${idx}" data-note-num="${note.number}" style="left:${idx * 38}px;z-index:${50 + idx};">
         <div class="pane-spine" data-focus-pane="${idx}">
           <span class="pane-spine-num">${note.number}</span>
           <span class="pane-spine-title">${escapeHtml(info.displayTitle)}</span>
@@ -397,13 +539,13 @@ function renderStack(flipOriginRect = null) {
               <button class="text-btn" data-close-pane="${idx}" style="font-size:14px;">×</button>
             </div>
           </div>
-          <div class="pane-scroll">
+          <div class="pane-scroll" data-scroll-pane="${idx}">
             ${!info.isTitleless ? `<h1 class="pane-title">${escapeHtml(note.title)}</h1>` : ''}
             <div class="pane-meta">
               <span>#${note.number}</span>
               ${info.labels.filter((l) => l !== 'featured').map((l) => `<button class="entry-tag-btn" data-tag="${escapeHtml(l)}">#${escapeHtml(l)}</button>`).join('')}
             </div>
-            <article class="md">${renderMarkdown(note.body, state.notes)}</article>
+            <article class="md" data-selectable-note="${note.number}">${renderMarkdown(note.body, state.notes)}</article>
 
             ${related.length ? `
               <div class="pane-section">
@@ -425,6 +567,16 @@ function renderStack(flipOriginRect = null) {
                 </div>
               </div>
             </div>
+
+            ${nextNote ? `
+              <div class="next-pull-cue" title="继续向下滚动或点击翻至下一篇">
+                <svg class="pull-arc-svg" viewBox="0 0 24 24">
+                  <circle class="pull-arc-bg" cx="12" cy="12" r="10"/>
+                  <circle class="pull-arc-fg" cx="12" cy="12" r="10" stroke-dasharray="62.83" stroke-dashoffset="62.83"/>
+                </svg>
+                <span>继续下拉 · 下一篇：${escapeHtml(nextInfo.displayTitle)}</span>
+              </div>
+            ` : ''}
           </div>
         </div>
       </section>
@@ -436,17 +588,19 @@ function renderStack(flipOriginRect = null) {
     flipOpenPane(firstPane, flipOriginRect);
   }
 
-  ws.querySelectorAll('.pane').forEach((paneEl) => wireInteractions(paneEl, Number(paneEl.getAttribute('data-pane-idx'))));
+  ws.querySelectorAll('.pane').forEach((paneEl) => {
+    const idx = Number(paneEl.getAttribute('data-pane-idx'));
+    const num = Number(paneEl.getAttribute('data-note-num'));
+    wireInteractions(paneEl, idx);
+    const nextNote = getNextNoteInStream(num);
+    wireOverscrollFlip(paneEl.querySelector('.pane-scroll'), idx, nextNote);
+  });
+
   ws.querySelectorAll('[data-close-pane]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const idx = Number(btn.getAttribute('data-close-pane'));
-      if (idx === 0) {
-        closeStack(false);
-      } else {
-        playPaperSettle();
-        state.paneStack = state.paneStack.slice(0, idx);
-        renderStack(null);
-      }
+      if (idx === 0) closeStack(false);
+      else { playPaperSettle(); state.paneStack = state.paneStack.slice(0, idx); renderStack(null); }
     });
   });
   ws.querySelectorAll('[data-focus-pane]').forEach((sp) => {
@@ -456,13 +610,18 @@ function renderStack(flipOriginRect = null) {
       if (p) p.scrollIntoView({ behavior: 'smooth', inline: 'start' });
     });
   });
-  ws.querySelectorAll('[data-copy-link]').forEach((btn) => btn.addEventListener('click', () => { playTick(1800); copyText(`${location.origin}${location.pathname}#note-${btn.getAttribute('data-copy-link')}`, '链接已复制'); }));
+  ws.querySelectorAll('[data-copy-link]').forEach((btn) => btn.addEventListener('click', () => {
+    playTick(1800);
+    copyText(`${location.origin}${location.pathname}#note-${btn.getAttribute('data-copy-link')}`, '', true);
+    morphButtonText(btn, '✓ 已复制');
+  }));
   ws.querySelectorAll('[data-copy-md]').forEach((btn) => btn.addEventListener('click', () => {
     playTick(1800);
     const n = state.notes.find((x) => x.number === Number(btn.getAttribute('data-copy-md')));
     if (!n) return;
     const info = analyzeNote(n);
-    copyText(`${info.isTitleless ? '' : '# ' + n.title + '\n\n'}${n.body}`, 'Markdown 已复制');
+    copyText(`${info.isTitleless ? '' : '# ' + n.title + '\n\n'}${n.body}`, '', true);
+    morphButtonText(btn, '✓ 已复制');
   }));
   ws.querySelectorAll('[data-edit-note]').forEach((btn) => btn.addEventListener('click', () => {
     const n = state.notes.find((x) => x.number === Number(btn.getAttribute('data-edit-note')));
@@ -481,6 +640,39 @@ function renderStack(flipOriginRect = null) {
     updateOcclusionShadows(ws);
   }, 50);
   state.paneStack.forEach((num) => loadPaneAppends(num));
+}
+
+/* ============================================
+   V6 FEATURE 4: TACTILE SELECTION CHIP
+   ============================================ */
+function hideSelectionChip() {
+  const chip = $('selectionChip');
+  if (chip) chip.classList.remove('visible');
+}
+
+function handleTextSelection() {
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed) { hideSelectionChip(); return; }
+  const text = sel.toString().trim();
+  if (text.length < 3) { hideSelectionChip(); return; }
+
+  const anchorEl = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
+  const article = anchorEl ? anchorEl.closest('[data-selectable-note]') : null;
+  if (!article) { hideSelectionChip(); return; }
+
+  const range = sel.getRangeAt(0);
+  const rect = range.getBoundingClientRect();
+  if (!rect.width && !rect.height) { hideSelectionChip(); return; }
+
+  state.selectedQuoteText = text;
+  state.selectedQuoteSourceNum = Number(article.getAttribute('data-selectable-note'));
+
+  const chip = $('selectionChip');
+  const cx = Math.min(window.innerWidth - 110, Math.max(110, rect.left + rect.width / 2));
+  const cy = Math.max(54, rect.top);
+  chip.style.left = `${cx}px`;
+  chip.style.top = `${cy}px`;
+  chip.classList.add('visible');
 }
 
 async function loadPaneAppends(noteNum) {
@@ -570,14 +762,18 @@ function renderCmdkBody() {
   body.querySelectorAll('[data-cmdk-open]').forEach((b) => b.addEventListener('click', () => { closeCmdk(); openNoteInStack(Number(b.getAttribute('data-cmdk-open')), -1, null); }));
 }
 
-function copyBundle(list) {
+function copyBundle(list, silent = false) {
   const md = list.map((n) => { const info = analyzeNote(n); return `## ${info.isTitleless ? formatDate(n.created_at) : n.title}\n\n${n.body}`; }).join('\n\n---\n\n');
-  copyText(md, `已复制 ${list.length} 条 Markdown`);
+  copyText(md, `已复制 ${list.length} 条 Markdown`, silent);
 }
 
 // Composer
-function openComposer(noteToEdit = null) {
-  if (!state.token) { openAuthModal(); return; }
+function openComposer(noteToEdit = null, prefillBody = null) {
+  if (!state.token) {
+    if (prefillBody) storageSet('draft_body', prefillBody);
+    openAuthModal();
+    return;
+  }
   playPaperLift();
   state.editingNoteNumber = noteToEdit ? noteToEdit.number : null;
   if (noteToEdit) {
@@ -590,16 +786,21 @@ function openComposer(noteToEdit = null) {
     $('publishNoteBtn').textContent = '保存 · ⌘↵';
   } else {
     $('composerModeLabel').textContent = '新笔记';
-    $('composerTitle').value = storageGet('draft_title', '');
-    $('composerContent').value = storageGet('draft_body', '');
-    $('composerTags').value = storageGet('draft_tags', '');
+    $('composerTitle').value = prefillBody ? '' : storageGet('draft_title', '');
+    $('composerContent').value = prefillBody || storageGet('draft_body', '');
+    $('composerTags').value = prefillBody ? 'quote' : storageGet('draft_tags', '');
     $('composerFeatured').checked = false;
     $('publishNoteBtn').textContent = '发布 · ⌘↵';
+    if (prefillBody) saveDraftLocally();
   }
   $('composerDrawer').classList.add('open');
   $('composerDrawer').setAttribute('aria-hidden', 'false');
   document.body.classList.add('composer-open');
-  setTimeout(() => $('composerContent').focus(), 140);
+  setTimeout(() => {
+    const ta = $('composerContent');
+    ta.focus();
+    ta.selectionStart = ta.selectionEnd = ta.value.length;
+  }, 140);
 }
 
 function closeComposer() {
@@ -736,9 +937,10 @@ function bindEvents() {
     const row = $(`feed-entry-${pick.number}`);
     openNoteInStack(pick.number, -1, row ? row.getBoundingClientRect() : null);
   });
-  $('dockThemeBtn').addEventListener('click', () => {
+  $('dockThemeBtn').addEventListener('click', (e) => {
     playTick(1500);
-    applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    transitionThemeFromPoint(e.currentTarget, () => applyTheme(next));
   });
   $('dockSoundBtn').addEventListener('click', () => {
     const next = !isSoundEnabled();
@@ -751,9 +953,28 @@ function bindEvents() {
   $('dockAuthBtn').addEventListener('click', openAuthModal);
   $('dockWriteBtn').addEventListener('click', () => openComposer(null));
 
+  // Selection Chip
+  document.addEventListener('mouseup', () => setTimeout(handleTextSelection, 10));
+  document.addEventListener('mousedown', (e) => {
+    if (!e.target.closest('#selectionChip')) hideSelectionChip();
+  });
+  $('selCopyBtn').addEventListener('click', () => {
+    playTick(1850);
+    copyText(`> ${state.selectedQuoteText}`, '金句已复制');
+    hideSelectionChip();
+    window.getSelection().removeAllRanges();
+  });
+  $('selQuoteBtn').addEventListener('click', () => {
+    const prefill = `> ${state.selectedQuoteText}\n\n（引自 #${state.selectedQuoteSourceNum}）\n\n`;
+    hideSelectionChip();
+    window.getSelection().removeAllRanges();
+    openComposer(null, prefill);
+  });
+
   // Occlusion shadow scroll listener
   let scrollRaf = null;
   $('stackWorkspace').addEventListener('scroll', () => {
+    hideSelectionChip();
     if (scrollRaf) return;
     scrollRaf = requestAnimationFrame(() => {
       updateOcclusionShadows($('stackWorkspace'));
@@ -771,7 +992,13 @@ function bindEvents() {
   $('closeComposerBtn').addEventListener('click', closeComposer);
   $('publishNoteBtn').addEventListener('click', publishNote);
   ['composerTitle', 'composerContent', 'composerTags'].forEach((id) => $(id).addEventListener('input', saveDraftLocally));
-  $('composerContent').addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); publishNote(); } });
+  $('composerContent').addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); publishNote(); return; }
+    if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.length === 1) playKeystroke();
+  });
+  $('composerTitle').addEventListener('keydown', (e) => {
+    if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.length === 1) playKeystroke();
+  });
   $('composerContent').addEventListener('paste', (e) => {
     const items = e.clipboardData && e.clipboardData.items;
     if (!items) return;
@@ -790,7 +1017,8 @@ function bindEvents() {
     const tag = document.activeElement && document.activeElement.tagName;
     const typing = tag === 'INPUT' || tag === 'TEXTAREA';
     if (e.key === 'Escape') {
-      closeCmdk(); closeComposer(); $('authModal').classList.remove('open'); $('nowModal').classList.remove('open');
+      closeCmdk(); closeComposer(); hideSelectionChip();
+      $('authModal').classList.remove('open'); $('nowModal').classList.remove('open');
       if (state.paneStack.length === 1) closeStack(false);
       else if (state.paneStack.length > 1) { playPaperSettle(); state.paneStack.pop(); renderStack(null); }
       return;

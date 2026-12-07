@@ -1,4 +1,4 @@
-// Physics Engine: Harmonic Damped Springs, FLIP Shared-Element Morph, Occlusion Shadows & Inertial Hover Tilt
+// Physics Engine: Springs, FLIP Morph, Occlusion Shadows, Inertial Tilt, View Transition Reveal & Morphing Text
 export function createSpring(initial, stiffness = 340, damping = 28) {
   return { value: initial, target: initial, velocity: 0, stiffness, damping };
 }
@@ -118,7 +118,7 @@ export function initDockPhysics(iconsBox) {
   });
 }
 
-// 4. True FLIP Shared-Element Morph (Lift card off table -> settle back down)
+// 4. FLIP Shared-Element Morph
 export function flipOpenPane(paneEl, originRect) {
   if (!paneEl || !originRect) return;
   const targetRect = paneEl.getBoundingClientRect();
@@ -132,8 +132,7 @@ export function flipOpenPane(paneEl, originRect) {
   paneEl.style.transition = 'none';
   paneEl.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
   paneEl.style.opacity = '0.68';
-
-  paneEl.getBoundingClientRect(); // force layout commit
+  paneEl.getBoundingClientRect();
 
   requestAnimationFrame(() => {
     paneEl.style.transition = 'transform 0.46s cubic-bezier(0.19, 1, 0.22, 1), opacity 0.3s cubic-bezier(0.19, 1, 0.22, 1)';
@@ -143,10 +142,7 @@ export function flipOpenPane(paneEl, originRect) {
 }
 
 export function flipClosePane(paneEl, originRect, onDone) {
-  if (!paneEl || !originRect) {
-    if (onDone) onDone();
-    return;
-  }
+  if (!paneEl || !originRect) { if (onDone) onDone(); return; }
   const curRect = paneEl.getBoundingClientRect();
   const dx = originRect.left - curRect.left;
   const dy = originRect.top - curRect.top;
@@ -156,16 +152,14 @@ export function flipClosePane(paneEl, originRect, onDone) {
   paneEl.style.transition = 'transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease';
   paneEl.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
   paneEl.style.opacity = '0';
-
   setTimeout(() => { if (onDone) onDone(); }, 280);
 }
 
-// 5. Dynamic Physical Occlusion Shadows for Stacked Panes
+// 5. Dynamic Physical Occlusion Shadows
 export function updateOcclusionShadows(workspaceEl) {
   if (!workspaceEl) return;
   const panes = Array.from(workspaceEl.querySelectorAll('.pane'));
   if (!panes.length) return;
-
   const rects = panes.map((p) => p.getBoundingClientRect());
   panes.forEach((pane, idx) => {
     if (idx === 0) {
@@ -173,12 +167,9 @@ export function updateOcclusionShadows(workspaceEl) {
     } else {
       const prev = rects[idx - 1];
       const cur = rects[idx];
-      const maxGap = prev.width;
-      const actualGap = cur.left - prev.left;
-      const overlap = Math.max(0, Math.min(1, 1 - actualGap / Math.max(1, maxGap)));
+      const overlap = Math.max(0, Math.min(1, 1 - (cur.left - prev.left) / Math.max(1, prev.width)));
       pane.style.setProperty('--occ', overlap.toFixed(3));
     }
-
     if (idx < panes.length - 1) {
       const cur = rects[idx];
       const next = rects[idx + 1];
@@ -204,7 +195,7 @@ function runPopLoop() {
   const tick = (now) => {
     const dt = Math.min(0.032, (now - last) / 1000);
     last = now;
-    tiltRot.target *= 0.86; // decay tilt back to 0 when mouse stops
+    tiltRot.target *= 0.86;
     const mX = stepSpring(popX, dt);
     const mY = stepSpring(popY, dt);
     const mR = stepSpring(tiltRot, dt);
@@ -245,4 +236,61 @@ export function moveInertialPopover(popEl, event) {
 export function hideInertialPopover(popEl) {
   if (popEl) popEl.classList.remove('visible');
   popLastMouseX = null;
+}
+
+// 7. View Transition Circular Light/Dark Reveal from Click Point
+export function transitionThemeFromPoint(anchorEl, applyThemeFn) {
+  if (!document.startViewTransition || !anchorEl) {
+    applyThemeFn();
+    return;
+  }
+  const rect = anchorEl.getBoundingClientRect();
+  const x = rect.left + rect.width / 2;
+  const y = rect.top + rect.height / 2;
+  const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+
+  try {
+    const transition = document.startViewTransition(() => {
+      applyThemeFn();
+    });
+    transition.ready.then(() => {
+      document.documentElement.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${endRadius}px at ${x}px ${y}px)`
+          ]
+        },
+        {
+          duration: 480,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          pseudoElement: '::view-transition-new(root)'
+        }
+      );
+    }).catch(() => {});
+  } catch {
+    applyThemeFn();
+  }
+}
+
+// 8. Morphing Button Text Feedback (micro-blur swap)
+export function morphButtonText(btn, nextText, restoreMs = 1500) {
+  if (!btn) return;
+  const orig = btn.getAttribute('data-orig-text') || btn.textContent;
+  btn.setAttribute('data-orig-text', orig);
+  clearTimeout(btn._morphTimer);
+
+  btn.classList.add('morphing');
+  setTimeout(() => {
+    btn.textContent = nextText;
+    btn.classList.remove('morphing');
+  }, 110);
+
+  btn._morphTimer = setTimeout(() => {
+    btn.classList.add('morphing');
+    setTimeout(() => {
+      btn.textContent = orig;
+      btn.classList.remove('morphing');
+    }, 110);
+  }, restoreMs);
 }

@@ -20,12 +20,10 @@ export function isSoundEnabled() {
 
 export function setSoundEnabled(val) {
   soundEnabled = Boolean(val);
-  if (soundEnabled) {
-    ensureContext();
-  }
+  if (soundEnabled) ensureContext();
 }
 
-// 10ms damped mechanical ratchet tick (Dock switch / subtle hover)
+// 10ms damped mechanical ratchet tick
 export function playTick(pitch = 1650, volume = 0.032) {
   if (!soundEnabled) return;
   const ctx = ensureContext();
@@ -48,7 +46,31 @@ export function playTick(pitch = 1650, volume = 0.032) {
   osc.stop(now + 0.016);
 }
 
-// 60ms warm air-damped paper lift (opening / stacking a note card)
+// Organic pitch-varied 8ms tactile keystroke for side composer
+export function playKeystroke() {
+  if (!soundEnabled) return;
+  const ctx = ensureContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const pitch = 920 + Math.random() * 420;
+
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(pitch, now);
+  osc.frequency.exponentialRampToValueAtTime(pitch * 0.35, now + 0.009);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(0.018, now + 0.0012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.010);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.012);
+}
+
+// 60ms warm air-damped paper lift
 export function playPaperLift() {
   if (!soundEnabled) return;
   const ctx = ensureContext();
@@ -61,7 +83,6 @@ export function playPaperLift() {
   for (let i = 0; i < bufSize; i++) {
     data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufSize) * Math.PI);
   }
-
   const src = ctx.createBufferSource();
   src.buffer = buffer;
 
@@ -82,7 +103,7 @@ export function playPaperLift() {
   src.start(now);
 }
 
-// 55ms soft settle brush (returning a note card onto the table)
+// 55ms soft settle brush
 export function playPaperSettle() {
   if (!soundEnabled) return;
   const ctx = ensureContext();
@@ -95,7 +116,6 @@ export function playPaperSettle() {
   for (let i = 0; i < bufSize; i++) {
     data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
   }
-
   const src = ctx.createBufferSource();
   src.buffer = buffer;
 

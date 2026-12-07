@@ -64,6 +64,13 @@
   --occlusion-rgb: 0, 0, 0;
 }
 
+/* Native View Transition Circular Theme Reveal */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
 *, *::before, *::after { box-sizing: border-box; }
 
 html {

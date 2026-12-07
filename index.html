@@ -16,6 +16,10 @@
   <div class="spatial-ground" aria-hidden="true"></div>
   <div class="ambient-light" aria-hidden="true"></div>
 
+  <!-- Vernier Caliper Edge Timeline Scrubber -->
+  <aside class="vernier-rail" id="vernierRail" aria-label="时间刻度尺"></aside>
+  <div class="vernier-label" id="vernierLabel"></div>
+
   <div class="shell">
     <header class="masthead">
       <div class="brand-line">
@@ -53,6 +57,13 @@
   <div class="hover-popover" id="hoverPopover">
     <div class="hover-pop-title" id="hoverPopTitle"></div>
     <div class="hover-pop-body" id="hoverPopBody"></div>
+  </div>
+
+  <!-- Tactile Text Selection Chip -->
+  <div class="selection-chip" id="selectionChip" role="toolbar" aria-label="划词操作">
+    <button class="sel-btn" id="selCopyBtn">复制金句</button>
+    <span class="sel-sep"></span>
+    <button class="sel-btn" id="selQuoteBtn">引用写新笔记</button>
   </div>
 
   <!-- Precision Floating Glass Dock -->

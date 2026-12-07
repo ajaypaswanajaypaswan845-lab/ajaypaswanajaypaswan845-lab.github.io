@@ -400,3 +400,138 @@ body.writer-mode .append-form { display: flex; }
   transition: all 0.26s var(--spring-css); z-index: 110; box-shadow: var(--shadow-float);
 }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+
+/* ============================================
+   V6 MICRO-INTERACTIONS: VERNIER RAIL, SELECTION CHIP, OVERSCROLL PULL & MORPHING
+   ============================================ */
+.text-btn, .btn {
+  transition: color 0.18s var(--spring-css), border-color 0.18s var(--spring-css), filter 0.14s ease, opacity 0.14s ease, transform 0.16s var(--spring-css);
+}
+.morphing {
+  filter: blur(2.5px);
+  opacity: 0.35 !important;
+}
+
+/* 1. Vernier Caliper Edge Scrubber */
+.vernier-rail {
+  position: fixed;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+  padding: 20px 4px 20px 26px;
+  opacity: 0.28;
+  transition: opacity 0.25s var(--spring-css);
+}
+.vernier-rail:hover { opacity: 1; }
+body.stack-open .vernier-rail,
+body.composer-open .vernier-rail { opacity: 0; pointer-events: none; }
+
+@media (max-width: 780px) {
+  .vernier-rail { display: none; }
+}
+
+.vernier-tick {
+  width: 10px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: var(--ink-muted);
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transform-origin: right center;
+  transition: width 0.2s var(--spring-css), background 0.18s;
+}
+.vernier-tick.active {
+  background: var(--ink);
+}
+
+.vernier-label {
+  position: fixed;
+  right: 52px;
+  z-index: 36;
+  pointer-events: none;
+  background: var(--bg-glass-strong);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 5px 10px;
+  box-shadow: var(--shadow-float);
+  font-size: 12px;
+  color: var(--ink);
+  white-space: nowrap;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transform: translateY(-50%) translateX(6px);
+  transition: opacity 0.16s var(--spring-css), transform 0.2s var(--spring-css);
+}
+.vernier-label.visible {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+/* 3. Overscroll Tension Page-Flip Cue inside Pane */
+.next-pull-cue {
+  margin-top: 44px;
+  padding: 18px 0 8px;
+  border-top: 1px dashed var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-muted);
+  font-size: 12px;
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.18s;
+}
+.next-pull-cue:hover { color: var(--ink); }
+.pull-arc-svg { width: 24px; height: 24px; transform: rotate(-90deg); }
+.pull-arc-bg { fill: none; stroke: var(--line-strong); stroke-width: 1.8; }
+.pull-arc-fg { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; transition: stroke-dashoffset 0.08s linear; }
+
+/* 4. Tactile Selection Chip */
+.selection-chip {
+  position: fixed;
+  z-index: 96;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 5px;
+  border-radius: 999px;
+  background: var(--bg-glass-strong);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  box-shadow: var(--shadow-dock);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 8px)) scale(0.94);
+  transition: opacity 0.16s var(--spring-css), transform 0.24s var(--spring-css);
+}
+.selection-chip.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, calc(-100% - 10px)) scale(1);
+}
+.sel-btn {
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s;
+  white-space: nowrap;
+}
+.sel-btn:hover { background: var(--bg-hover-plate); color: var(--ink); }
+.sel-sep { width: 1px; height: 14px; background: var(--line-strong); }
