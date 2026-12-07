@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="./styles/components.css" />
 </head>
 <body>
-  <div class="spatial-ground" aria-hidden="true"></div>
+  <canvas id="dotGridCanvas" class="spatial-ground" aria-hidden="true"></canvas>
   <div class="ambient-light" aria-hidden="true"></div>
 
   <!-- Vernier Caliper Edge Timeline Scrubber -->
@@ -23,9 +23,10 @@
   <div class="shell">
     <header class="masthead">
       <div class="brand-line">
-        <div>
+        <div style="display:flex;align-items:baseline;flex-wrap:wrap;">
           <button class="site-name" id="homeResetBtn">Notes</button>
           <span class="site-tagline">working in public</span>
+          <span class="writing-badge"><span class="writing-dot"></span>writing</span>
         </div>
         <a class="gh-subtle" href="https://github.com/ajaypaswanajaypaswan845-lab/ajaypaswanajaypaswan845-lab.github.io" target="_blank" rel="noopener" id="syncMeta">GitHub ↗</a>
       </div>
@@ -66,15 +67,27 @@
     <button class="sel-btn" id="selQuoteBtn">引用写新笔记</button>
   </div>
 
+  <!-- Keycap HUD -->
+  <div class="keycap-hud" id="keycapHud" aria-hidden="true"></div>
+
   <!-- Precision Floating Glass Dock -->
   <div class="dock-wrap">
     <div class="dock" id="floatingDock" role="toolbar" aria-label="控制中心">
       <div class="dock-segment" id="dockSegment">
         <div class="seg-indicator" id="segIndicator" aria-hidden="true"></div>
-        <button class="seg-btn active" data-maturity="all">全部</button>
-        <button class="seg-btn" data-maturity="spark">碎片</button>
-        <button class="seg-btn" data-maturity="growing">生长中</button>
-        <button class="seg-btn" data-maturity="essay">成型</button>
+        <button class="seg-btn active" data-maturity="all" data-step="0">全部</button>
+        <button class="seg-btn" data-maturity="spark" data-step="1">
+          <svg class="seg-icon icon-spark" viewBox="0 0 12 12" fill="currentColor"><circle class="d1" cx="3.2" cy="3.5" r="1.1"/><circle class="d2" cx="8.8" cy="3.5" r="1.1"/><circle class="d3" cx="6" cy="8.8" r="1.1"/></svg>
+          <span>碎片</span>
+        </button>
+        <button class="seg-btn" data-maturity="growing" data-step="2">
+          <svg class="seg-icon icon-sprout" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M6 10.5V5"/><path d="M6 6.5C6 4 8.2 2.5 10 2.5c0 2-1.5 4-4 4Z"/><path d="M6 7.5C6 5.5 4.2 4.2 2.5 4.2c0 1.8 1.3 3.3 3.5 3.3Z"/></svg>
+          <span>生长中</span>
+        </button>
+        <button class="seg-btn" data-maturity="essay" data-step="3">
+          <svg class="seg-icon icon-seal" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="2" width="8" height="8" rx="1.6"/><path d="M4.2 6h3.6M6 4.2v3.6" stroke-linecap="round"/></svg>
+          <span>成型</span>
+        </button>
       </div>
       <div class="dock-sep"></div>
       <div class="dock-icons" id="dockIcons">
@@ -82,9 +95,9 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7.5"/><path d="m20 20-3.8-3.8"/></svg>
           <span class="dock-tip">搜索 ⌘K</span>
         </button>
-        <button class="dock-btn" id="dockRandomBtn" aria-label="随机翻阅">
+        <button class="dock-btn" id="dockRandomBtn" aria-label="随机漫步">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
-          <span class="dock-tip">随机翻阅</span>
+          <span class="dock-tip">随机漫步</span>
         </button>
         <button class="dock-btn" id="dockSoundBtn" aria-label="触觉微音效">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">

@@ -1,4 +1,4 @@
-// Main Application Orchestrator — V6 Full Tactile & Physical Micro-Interactions
+// Main Application Orchestrator — V7 Physical Paper, Ink, Card & Mechanical Tactility
 import {
   CONFIG,
   FALLBACK_NOTES,
@@ -13,23 +13,31 @@ import {
   isSoundEnabled,
   setSoundEnabled,
   playTick,
+  playSegmentDetent,
+  playStamp,
+  playRatchetClick,
+  playShuffleRiffle,
   playKeystroke,
   playPaperLift,
   playPaperSettle
 } from './sound.js';
 import {
+  initInteractiveDotGrid,
   moveSegIndicator,
   glideHoverPlate,
   hideHoverPlate,
   initDockPhysics,
   flipOpenPane,
   flipClosePane,
+  animateListFlipInsert,
   updateOcclusionShadows,
+  attachFlickToDismiss,
   showInertialPopover,
   moveInertialPopover,
   hideInertialPopover,
   transitionThemeFromPoint,
-  morphButtonText
+  morphButtonText,
+  flashKeycapHUD
 } from './physics.js';
 import {
   storageGet,
@@ -62,6 +70,7 @@ const state = {
 };
 
 const $ = (id) => document.getElementById(id);
+let redrawDotGrid = () => {};
 
 let toastTimer = null;
 function showToast(msg) {
@@ -101,6 +110,7 @@ function initTheme() {
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
   storageSet('notes_theme', theme);
+  redrawDotGrid();
 }
 
 function initSound() {
@@ -145,9 +155,32 @@ function getFilteredNotes() {
 }
 
 /* ============================================
-   V6 FEATURE 1: VERNIER CALIPER EDGE SCRUBBER
+   VERNIER CALIPER EDGE SCRUBBER + MERCURY READING FOLLOWER
    ============================================ */
 let lastVernierIdx = -1;
+
+function updateMercuryTracker() {
+  const rail = $('vernierRail');
+  if (!rail) return;
+  const ticks = Array.from(rail.querySelectorAll('.vernier-tick'));
+  if (!ticks.length) return;
+  const midY = window.innerHeight * 0.36;
+  let bestNum = null;
+  let bestDist = Infinity;
+
+  document.querySelectorAll('.note-entry').forEach((el) => {
+    const r = el.getBoundingClientRect();
+    const d = Math.abs(r.top + r.height * 0.35 - midY);
+    if (d < bestDist) {
+      bestDist = d;
+      bestNum = el.getAttribute('data-open-stack');
+    }
+  });
+
+  ticks.forEach((t) => {
+    t.classList.toggle('mercury', t.getAttribute('data-vernier-num') === bestNum);
+  });
+}
 
 function renderVernierRail(filtered) {
   const rail = $('vernierRail');
@@ -173,7 +206,7 @@ function renderVernierRail(filtered) {
       const cy = r.top + r.height / 2;
       const d = Math.abs(e.clientY - cy);
       if (d < closestDist) { closestDist = d; closestIdx = i; }
-      const inf = Math.max(0, 1 - d / 56);
+      const inf = Math.max(0, 1 - d / 58);
       const w = 10 + inf * inf * 22;
       tick.style.width = `${w.toFixed(1)}px`;
       tick.classList.toggle('active', d < 8);
@@ -196,7 +229,7 @@ function renderVernierRail(filtered) {
 
   rail.onmouseleave = () => {
     lastVernierIdx = -1;
-    ticks.forEach((t) => { t.style.width = '10px'; t.classList.remove('active'); });
+    ticks.forEach((t) => { t.style.width = ''; t.classList.remove('active'); });
     label.classList.remove('visible');
   };
 
@@ -211,6 +244,8 @@ function renderVernierRail(filtered) {
       }
     });
   });
+
+  requestAnimationFrame(updateMercuryTracker);
 }
 
 function renderContextStrip() {
@@ -222,7 +257,7 @@ function renderContextStrip() {
   }
 }
 
-function renderFeed() {
+function renderFeed(flipNewNoteNum = null) {
   hideHoverPlate($('hoverPlate'));
   const filtered = getFilteredNotes();
   renderVernierRail(filtered);
@@ -253,9 +288,9 @@ function renderFeed() {
       }).join('')}
     `;
     $('copyMonoBtn').addEventListener('click', (e) => {
-      playTick(1800);
+      playStamp();
       copyBundle(filtered, true);
-      morphButtonText(e.currentTarget, '✓ 已复制');
+      morphButtonText(e.currentTarget, '已复制');
     });
     $('exitMonoBtn').addEventListener('click', () => { playTick(1400); state.monographMode = false; renderAll(true); });
     wireInteractions(feed, -1);
@@ -316,22 +351,36 @@ function renderFeed() {
       });
     });
     stream.addEventListener('mouseleave', () => hideHoverPlate($('hoverPlate')));
+    if (flipNewNoteNum !== null) {
+      animateListFlipInsert(stream, `feed-entry-${flipNewNoteNum}`);
+    }
   }
   wireInteractions(feed, -1);
 }
 
-function renderAll(animateSwitch = false) {
+function renderAll(animateSwitch = false, flipNewNoteNum = null) {
   renderContextStrip();
   if (animateSwitch) {
     const wrap = $('streamWrap');
     wrap.classList.add('switching');
     setTimeout(() => {
-      renderFeed();
+      renderFeed(flipNewNoteNum);
       requestAnimationFrame(() => wrap.classList.remove('switching'));
     }, 120);
   } else {
-    renderFeed();
+    renderFeed(flipNewNoteNum);
   }
+}
+
+function pulseOpenPaneIfPresent(targetNum) {
+  const ws = $('stackWorkspace');
+  if (!ws) return;
+  const targetPane = ws.querySelector(`.pane[data-note-num="${targetNum}"]`);
+  if (!targetPane) return;
+  targetPane.classList.remove('pane-pulse');
+  void targetPane.offsetWidth;
+  targetPane.classList.add('pane-pulse');
+  setTimeout(() => targetPane.classList.remove('pane-pulse'), 450);
 }
 
 function wireInteractions(container, fromPaneIdx) {
@@ -365,6 +414,7 @@ function wireInteractions(container, fromPaneIdx) {
       $('hoverPopTitle').textContent = info.displayTitle;
       $('hoverPopBody').textContent = info.plain.slice(0, 170);
       showInertialPopover($('hoverPopover'), e);
+      pulseOpenPaneIfPresent(num);
       playTick(2200, 0.014);
     });
     el.addEventListener('mousemove', (e) => moveInertialPopover($('hoverPopover'), e));
@@ -455,12 +505,11 @@ function closeStack(instant = false) {
   try { history.replaceState(null, '', location.pathname); } catch {}
 }
 
-/* ============================================
-   V6 FEATURE 3: OVERSCROLL TENSION PAGE-FLIP
-   ============================================ */
+// Progressive Ratchet Overscroll Tension Page-Flip
 function wireOverscrollFlip(scrollEl, paneIdx, nextNote) {
   if (!scrollEl || !nextNote) return;
   const arc = scrollEl.querySelector('.pull-arc-fg');
+  const svg = scrollEl.querySelector('.pull-arc-svg');
   const cue = scrollEl.querySelector('.next-pull-cue');
   if (!arc || !cue) return;
 
@@ -471,37 +520,46 @@ function wireOverscrollFlip(scrollEl, paneIdx, nextNote) {
 
   function renderTension() {
     arc.style.strokeDashoffset = `${(CIRC * (1 - tension)).toFixed(2)}`;
-    cue.style.transform = `translateY(${(-tension * 6).toFixed(1)}px)`;
+    cue.style.transform = `translateY(${(-tension * 7).toFixed(1)}px)`;
   }
 
   scrollEl.addEventListener('wheel', (e) => {
     if (flipped) return;
     const atBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 6;
     if (atBottom && e.deltaY > 0) {
-      tension = Math.min(1, tension + e.deltaY / 260);
+      // Progressive ratchet resistance near 100%
+      const resistance = 1 - tension * 0.58;
+      tension = Math.min(1, tension + (e.deltaY / 240) * resistance);
       renderTension();
       clearTimeout(decayTimer);
       if (tension >= 1) {
         flipped = true;
-        playTick(1400, 0.045);
-        playPaperLift();
-        state.paneStack[paneIdx] = nextNote.number;
-        if (paneIdx === 0) setLiftedRow(nextNote.number);
-        renderStack(null);
+        if (svg) svg.classList.add('pop');
+        playRatchetClick();
+        setTimeout(() => {
+          playPaperLift();
+          state.paneStack[paneIdx] = nextNote.number;
+          if (paneIdx === 0) setLiftedRow(nextNote.number);
+          renderStack(null);
+        }, 160);
       } else {
         decayTimer = setTimeout(() => {
           tension = 0;
           renderTension();
-        }, 240);
+        }, 260);
       }
     }
   }, { passive: true });
 
   cue.addEventListener('click', () => {
-    playPaperLift();
-    state.paneStack[paneIdx] = nextNote.number;
-    if (paneIdx === 0) setLiftedRow(nextNote.number);
-    renderStack(null);
+    if (svg) svg.classList.add('pop');
+    playRatchetClick();
+    setTimeout(() => {
+      playPaperLift();
+      state.paneStack[paneIdx] = nextNote.number;
+      if (paneIdx === 0) setLiftedRow(nextNote.number);
+      renderStack(null);
+    }, 120);
   });
 }
 
@@ -523,13 +581,13 @@ function renderStack(flipOriginRect = null) {
     const animClass = (idx === 0 && flipOriginRect) ? '' : 'slide-in';
     return `
       <section class="pane ${animClass}" data-pane-idx="${idx}" data-note-num="${note.number}" style="left:${idx * 38}px;z-index:${50 + idx};">
-        <div class="pane-spine" data-focus-pane="${idx}">
+        <div class="pane-spine" data-focus-pane="${idx}" title="悬停抽看 · 右拖关闭">
           <span class="pane-spine-num">${note.number}</span>
           <span class="pane-spine-title">${escapeHtml(info.displayTitle)}</span>
           <span class="pane-spine-num">·</span>
         </div>
         <div class="pane-main">
-          <div class="pane-head">
+          <div class="pane-head" title="向右拖拽可甩关">
             <span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-muted);">${formatDateTime(note.created_at)}</span>
             <div style="display:flex;align-items:center;gap:12px;">
               <button class="text-btn" data-copy-link="${note.number}">链接</button>
@@ -592,8 +650,20 @@ function renderStack(flipOriginRect = null) {
     const idx = Number(paneEl.getAttribute('data-pane-idx'));
     const num = Number(paneEl.getAttribute('data-note-num'));
     wireInteractions(paneEl, idx);
-    const nextNote = getNextNoteInStream(num);
-    wireOverscrollFlip(paneEl.querySelector('.pane-scroll'), idx, nextNote);
+    wireOverscrollFlip(paneEl.querySelector('.pane-scroll'), idx, getNextNoteInStream(num));
+
+    // Spine Peek-out on Hover (pull card out 12px when tucked behind another)
+    const spine = paneEl.querySelector('.pane-spine');
+    if (spine && idx < state.paneStack.length - 1) {
+      spine.addEventListener('mouseenter', () => { paneEl.classList.add('spine-peek'); playTick(2000, 0.012); });
+      spine.addEventListener('mouseleave', () => paneEl.classList.remove('spine-peek'));
+    }
+
+    // Flick-to-Dismiss horizontal drag
+    attachFlickToDismiss(paneEl, [paneEl.querySelector('.pane-head'), spine], () => {
+      if (idx === 0) closeStack(true);
+      else { playPaperSettle(); state.paneStack = state.paneStack.slice(0, idx); renderStack(null); }
+    });
   });
 
   ws.querySelectorAll('[data-close-pane]').forEach((btn) => {
@@ -611,17 +681,17 @@ function renderStack(flipOriginRect = null) {
     });
   });
   ws.querySelectorAll('[data-copy-link]').forEach((btn) => btn.addEventListener('click', () => {
-    playTick(1800);
+    playStamp();
     copyText(`${location.origin}${location.pathname}#note-${btn.getAttribute('data-copy-link')}`, '', true);
-    morphButtonText(btn, '✓ 已复制');
+    morphButtonText(btn, '已复制');
   }));
   ws.querySelectorAll('[data-copy-md]').forEach((btn) => btn.addEventListener('click', () => {
-    playTick(1800);
+    playStamp();
     const n = state.notes.find((x) => x.number === Number(btn.getAttribute('data-copy-md')));
     if (!n) return;
     const info = analyzeNote(n);
     copyText(`${info.isTitleless ? '' : '# ' + n.title + '\n\n'}${n.body}`, '', true);
-    morphButtonText(btn, '✓ 已复制');
+    morphButtonText(btn, '已复制');
   }));
   ws.querySelectorAll('[data-edit-note]').forEach((btn) => btn.addEventListener('click', () => {
     const n = state.notes.find((x) => x.number === Number(btn.getAttribute('data-edit-note')));
@@ -642,9 +712,50 @@ function renderStack(flipOriginRect = null) {
   state.paneStack.forEach((num) => loadPaneAppends(num));
 }
 
-/* ============================================
-   V6 FEATURE 4: TACTILE SELECTION CHIP
-   ============================================ */
+// Random Shuffle Ritual (spin + 3 riffle sounds + 2 blurred ghost flashes)
+function runRandomShuffleRitual() {
+  if (!state.notes.length) return;
+  const btn = $('dockRandomBtn');
+  btn.classList.remove('spinning');
+  void btn.offsetWidth;
+  btn.classList.add('spinning');
+  setTimeout(() => btn.classList.remove('spinning'), 440);
+
+  playShuffleRiffle();
+  const pool = state.notes;
+  const finalPick = pool[Math.floor(Math.random() * pool.length)];
+
+  if (pool.length <= 1) {
+    const row = $(`feed-entry-${finalPick.number}`);
+    openNoteInStack(finalPick.number, -1, row ? row.getBoundingClientRect() : null);
+    return;
+  }
+
+  const ghost1 = pool[Math.floor(Math.random() * pool.length)];
+  const ghost2 = pool[Math.floor(Math.random() * pool.length)];
+
+  state.paneStack = [ghost1.number];
+  renderStack(null);
+  const ws = $('stackWorkspace');
+  let p = ws.querySelector('.pane');
+  if (p) p.classList.add('shuffle-ghost');
+
+  setTimeout(() => {
+    state.paneStack = [ghost2.number];
+    renderStack(null);
+    p = ws.querySelector('.pane');
+    if (p) p.classList.add('shuffle-ghost');
+  }, 75);
+
+  setTimeout(() => {
+    state.paneStack = [finalPick.number];
+    setLiftedRow(finalPick.number);
+    renderStack(null);
+    try { history.replaceState(null, '', `#note-${finalPick.number}`); } catch {}
+  }, 155);
+}
+
+// Tactile Selection Chip
 function hideSelectionChip() {
   const chip = $('selectionChip');
   if (chip) chip.classList.remove('visible');
@@ -695,12 +806,19 @@ function renderPaneAppends(noteNum, comments) {
   if (!box) return;
   if (cnt) cnt.textContent = `${comments.length}`;
   if (!comments.length) { box.textContent = '暂无追记。'; return; }
-  box.innerHTML = comments.map((c) => `
-    <div class="append-item">
-      <div class="append-ts">${formatDateTime(c.created_at)}</div>
-      <div class="md" style="font-size:14px;color:var(--ink);">${renderMarkdown(c.body, state.notes)}</div>
+  box.innerHTML = `
+    <div class="appends-timeline">
+      <svg class="ink-rail-svg" preserveAspectRatio="none" viewBox="0 0 2 100">
+        <line class="ink-rail-line" x1="1" y1="0" x2="1" y2="100" />
+      </svg>
+      ${comments.map((c) => `
+        <div class="append-item">
+          <div class="append-ts">${formatDateTime(c.created_at)}</div>
+          <div class="md" style="font-size:14px;color:var(--ink);">${renderMarkdown(c.body, state.notes)}</div>
+        </div>
+      `).join('')}
     </div>
-  `).join('');
+  `;
 }
 
 async function submitAppend(noteNum) {
@@ -717,7 +835,7 @@ async function submitAppend(noteNum) {
     if (note) note.comments = (note.comments || 0) + 1;
     renderPaneAppends(noteNum, state.commentsCache[noteNum]);
     renderFeed();
-    playTick(1900);
+    playStamp();
     showToast('追记已同步');
   } catch { showToast('追加失败'); }
 }
@@ -830,16 +948,18 @@ async function publishNote() {
       const updated = await updateNoteIssue(state.editingNoteNumber, { title, body, labels }, state.token);
       const i = state.notes.findIndex((n) => n.number === updated.number);
       if (i !== -1) state.notes[i] = updated;
+      playStamp();
       showToast('已同步');
       if (state.paneStack.includes(updated.number)) renderStack(null);
+      renderAll(false);
     } else {
       const created = await createNoteIssue({ title, body, labels }, state.token);
       state.notes.unshift(created);
       storageRemove('draft_title'); storageRemove('draft_body'); storageRemove('draft_tags');
+      playStamp();
       showToast('已发布');
+      renderAll(false, created.number); // FLIP slide-in insertion!
     }
-    playTick(1900);
-    renderAll(false);
     closeComposer();
   } catch { showToast('同步失败'); }
   finally { btn.disabled = false; btn.textContent = prev; }
@@ -853,17 +973,25 @@ async function handleImageUpload(file) {
     const ta = $('composerContent'); const pos = ta.selectionStart || ta.value.length;
     ta.value = ta.value.slice(0, pos) + `\n![image](${rawUrl})\n` + ta.value.slice(pos);
     saveDraftLocally();
+    playStamp();
     showToast('图片已插入');
   } catch { showToast('上传失败'); }
 }
 
-function applyWriterMode(token) {
+function applyWriterMode(token, animateUnlock = false) {
   state.token = token || '';
   const active = Boolean(state.token);
   document.body.classList.toggle('writer-mode', active);
   $('dockWriteBtn').style.display = active ? 'inline-flex' : 'none';
   $('dockAuthTip').textContent = active ? '作者已解锁' : '作者解锁 (Shift+W)';
   $('clearTokenBtn').style.display = active ? 'inline-flex' : 'none';
+  if (active && animateUnlock) {
+    const authBtn = $('dockAuthBtn');
+    authBtn.classList.remove('unlock-pop');
+    void authBtn.offsetWidth;
+    authBtn.classList.add('unlock-pop');
+    setTimeout(() => authBtn.classList.remove('unlock-pop'), 450);
+  }
 }
 
 function openAuthModal() { $('tokenInput').value = state.token || ''; $('authModal').classList.add('open'); setTimeout(() => $('tokenInput').focus(), 50); }
@@ -875,9 +1003,9 @@ async function handleVerifyToken() {
   try {
     await verifyGithubToken(val);
     storageSet('gh_writer_token', val);
-    applyWriterMode(val);
+    applyWriterMode(val, true);
     $('authModal').classList.remove('open');
-    playTick(1900);
+    playRatchetClick();
     showToast('已解锁直写');
   } catch { showToast('Token 无效'); }
   finally { btn.disabled = false; btn.textContent = '解锁'; }
@@ -891,7 +1019,7 @@ async function handleSaveNow() {
     await updateRepoDescription(text, state.token);
     $('nowStatusText').textContent = text;
     $('nowModal').classList.remove('open');
-    playTick(1800);
+    playStamp();
     showToast('状态已更新');
   } catch { showToast('更新失败'); }
   finally { btn.disabled = false; btn.textContent = '保存'; }
@@ -904,7 +1032,7 @@ function handleHashDeepLink() {
 
 function bindEvents() {
   $('homeResetBtn').addEventListener('click', () => {
-    playTick(1500);
+    playSegmentDetent(0);
     state.maturityFilter = 'all'; state.activeTag = null; state.searchQuery = ''; state.monographMode = false;
     const firstSeg = $('dockSegment').querySelector('[data-maturity="all"]');
     $('dockSegment').querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === firstSeg));
@@ -916,8 +1044,9 @@ function bindEvents() {
   $('dockSegment').querySelectorAll('.seg-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const val = btn.getAttribute('data-maturity');
+      const step = Number(btn.getAttribute('data-step') || 0);
       if (state.maturityFilter === val && !state.monographMode) return;
-      playTick(1650);
+      playSegmentDetent(step);
       state.maturityFilter = val;
       state.monographMode = false;
       $('dockSegment').querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
@@ -931,12 +1060,7 @@ function bindEvents() {
   $('inlineMonographBtn').addEventListener('click', () => { playTick(1600); state.monographMode = !state.monographMode; renderAll(true); });
 
   $('dockSearchBtn').addEventListener('click', openCmdk);
-  $('dockRandomBtn').addEventListener('click', () => {
-    if (!state.notes.length) return;
-    const pick = state.notes[Math.floor(Math.random() * state.notes.length)];
-    const row = $(`feed-entry-${pick.number}`);
-    openNoteInStack(pick.number, -1, row ? row.getBoundingClientRect() : null);
-  });
+  $('dockRandomBtn').addEventListener('click', runRandomShuffleRitual);
   $('dockThemeBtn').addEventListener('click', (e) => {
     playTick(1500);
     const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
@@ -947,7 +1071,7 @@ function bindEvents() {
     setSoundEnabled(next);
     storageSet('notes_sound', next ? '1' : '0');
     updateSoundButtonUI();
-    if (next) playTick(1950, 0.04);
+    if (next) playRatchetClick();
     showToast(next ? '触觉微音效已开启' : '已静音');
   });
   $('dockAuthBtn').addEventListener('click', openAuthModal);
@@ -955,11 +1079,9 @@ function bindEvents() {
 
   // Selection Chip
   document.addEventListener('mouseup', () => setTimeout(handleTextSelection, 10));
-  document.addEventListener('mousedown', (e) => {
-    if (!e.target.closest('#selectionChip')) hideSelectionChip();
-  });
+  document.addEventListener('mousedown', (e) => { if (!e.target.closest('#selectionChip')) hideSelectionChip(); });
   $('selCopyBtn').addEventListener('click', () => {
-    playTick(1850);
+    playStamp();
     copyText(`> ${state.selectedQuoteText}`, '金句已复制');
     hideSelectionChip();
     window.getSelection().removeAllRanges();
@@ -970,6 +1092,16 @@ function bindEvents() {
     window.getSelection().removeAllRanges();
     openComposer(null, prefill);
   });
+
+  // Mercury reading tracker on main scroll
+  let pageScrollRaf = null;
+  window.addEventListener('scroll', () => {
+    if (pageScrollRaf) return;
+    pageScrollRaf = requestAnimationFrame(() => {
+      updateMercuryTracker();
+      pageScrollRaf = null;
+    });
+  }, { passive: true });
 
   // Occlusion shadow scroll listener
   let scrollRaf = null;
@@ -1017,17 +1149,33 @@ function bindEvents() {
     const tag = document.activeElement && document.activeElement.tagName;
     const typing = tag === 'INPUT' || tag === 'TEXTAREA';
     if (e.key === 'Escape') {
+      flashKeycapHUD($('keycapHud'), 'ESC');
       closeCmdk(); closeComposer(); hideSelectionChip();
       $('authModal').classList.remove('open'); $('nowModal').classList.remove('open');
       if (state.paneStack.length === 1) closeStack(false);
       else if (state.paneStack.length > 1) { playPaperSettle(); state.paneStack.pop(); renderStack(null); }
       return;
     }
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdk(); return; }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      flashKeycapHUD($('keycapHud'), '⌘K');
+      openCmdk();
+      return;
+    }
     if (typing) return;
-    if (e.key === '/') { e.preventDefault(); openCmdk(); }
-    else if (e.key.toLowerCase() === 'n' && state.token) { e.preventDefault(); openComposer(null); }
-    else if (e.shiftKey && e.key.toLowerCase() === 'w') { e.preventDefault(); openAuthModal(); }
+    if (e.key === '/') {
+      e.preventDefault();
+      flashKeycapHUD($('keycapHud'), '/');
+      openCmdk();
+    } else if (e.key.toLowerCase() === 'n' && state.token) {
+      e.preventDefault();
+      flashKeycapHUD($('keycapHud'), 'N');
+      openComposer(null);
+    } else if (e.shiftKey && e.key.toLowerCase() === 'w') {
+      e.preventDefault();
+      flashKeycapHUD($('keycapHud'), '⇧W');
+      openAuthModal();
+    }
   });
 
   window.addEventListener('resize', () => {
@@ -1039,6 +1187,7 @@ function bindEvents() {
 }
 
 // Boot
+redrawDotGrid = initInteractiveDotGrid($('dotGridCanvas'));
 initTheme();
 initSound();
 applyWriterMode(storageGet('gh_writer_token', ''));
