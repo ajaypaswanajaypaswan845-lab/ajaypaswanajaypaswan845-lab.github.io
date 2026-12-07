@@ -196,3 +196,49 @@ export function buildHitSnippet(text, query) {
   const re = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
   return escapeHtml(slice).replace(re, '<mark class="hit">$1</mark>');
 }
+
+// Information Architecture: Extract exact context sentence mentioning #targetNum
+export function extractMentionContext(body, targetNum) {
+  if (!body) return '';
+  const re = new RegExp(`(?:\\[\\[#${targetNum}\\]\\]|(?<![A-Za-z0-9&])#${targetNum}\\b)`);
+  const segments = body.split(/\n+|(?<=[。！？.!?])\s*/);
+  const hit = segments.find((s) => re.test(s)) || '';
+  const clean = hit.replace(/[#>*`~_-]/g, '').replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  return clean.length > 76 ? clean.slice(0, 76) + '…' : clean;
+}
+
+// Split links into Outbound (explicit #N mentions), Backlinks (with context sentence), and Shared-Tag neighbors
+export function findNoteLinks(note, allNotes) {
+  const body = note.body || '';
+  const outNums = new Set();
+  const outRe = /(?:\[\[#(\d+)\]\]|(?<![A-Za-z0-9&])#(\d+)\b)/g;
+  let m;
+  while ((m = outRe.exec(body)) !== null) {
+    const n = Number(m[1] || m[2]);
+    if (n !== note.number) outNums.add(n);
+  }
+
+  const outbound = allNotes.filter((o) => outNums.has(o.number));
+
+  const mentionRe = new RegExp(`(?:\\[\\[#${note.number}\\]\\]|(?<![A-Za-z0-9&])#${note.number}\\b)`);
+  const backlinks = allNotes
+    .filter((o) => o.number !== note.number && mentionRe.test(o.body || ''))
+    .map((o) => ({ note: o, context: extractMentionContext(o.body, note.number) }));
+
+  const seen = new Set([note.number, ...outbound.map((o) => o.number), ...backlinks.map((b) => b.note.number)]);
+  const myTags = (note.labels || []).map((l) => (typeof l === 'string' ? l : l.name)).filter((l) => l !== 'featured');
+
+  const sharedTagNotes = allNotes
+    .filter((o) => !seen.has(o.number))
+    .map((o) => {
+      const oTags = (o.labels || []).map((l) => (typeof l === 'string' ? l : l.name));
+      const score = oTags.filter((t) => myTags.includes(t)).length;
+      return { note: o, score };
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map((x) => x.note);
+
+  return { outbound, backlinks, sharedTagNotes };
+}

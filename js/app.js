@@ -8,7 +8,8 @@ import {
   formatElapsedSpan,
   analyzeNote,
   renderMarkdown,
-  buildHitSnippet
+  buildHitSnippet,
+  findNoteLinks
 } from './config.js';
 import {
   isSoundEnabled,
@@ -84,6 +85,7 @@ const state = {
   paneStack: [],
   focusedPaneIdx: 0,
   sessionReadNotes: loadSessionReadSet(),
+  shuffleBag: [],
   liftedNoteNum: null,
   liftedOriginRect: null,
   editingNoteNumber: null,
@@ -205,6 +207,7 @@ async function loadData() {
 function getFilteredNotes() {
   const q = state.searchQuery.trim().toLowerCase();
   return state.notes.filter((note) => {
+    if (note._virtual) return false;
     const info = analyzeNote(note);
     if (state.maturityFilter !== 'all' && info.maturity !== state.maturityFilter) return false;
     if (state.activeTag && !info.labels.includes(state.activeTag)) return false;
@@ -251,8 +254,28 @@ function renderVernierRail(filtered) {
     return;
   }
 
-  rail.innerHTML = filtered.map((n, idx) =>
-    `<button class="vernier-tick" data-vernier-idx="${idx}" data-vernier-num="${n.number}" aria-label="#${n.number}"></button>`
+  // Scale guardrail: aggregate by YYYY.MM when > 15 notes so rail never becomes a dense barcode
+  let railItems = [];
+  if (filtered.length > 15) {
+    const groups = new Map();
+    filtered.forEach((n) => {
+      const ym = formatDate(n.created_at).slice(0, 7) || '未知';
+      if (!groups.has(ym)) groups.set(ym, { label: ym, firstNum: n.number, count: 0 });
+      groups.get(ym).count += 1;
+    });
+    railItems = Array.from(groups.values()).map((g) => ({
+      num: g.firstNum,
+      text: `${g.label} · ${g.count} 篇`
+    }));
+  } else {
+    railItems = filtered.map((n) => ({
+      num: n.number,
+      text: `${formatDate(n.created_at)} · ${analyzeNote(n).displayTitle}`
+    }));
+  }
+
+  rail.innerHTML = railItems.map((it, idx) =>
+    `<button class="vernier-tick" data-vernier-idx="${idx}" data-vernier-num="${it.num}" aria-label="${escapeHtml(it.text)}"></button>`
   ).join('');
 
   const ticks = Array.from(rail.querySelectorAll('.vernier-tick'));
@@ -277,10 +300,9 @@ function renderVernierRail(filtered) {
       lastVernierIdx = closestIdx;
       playVernierPluck(ticks.length > 1 ? closestIdx / (ticks.length - 1) : 0.5);
     }
-    const activeNote = filtered[closestIdx];
-    if (activeNote) {
-      const info = analyzeNote(activeNote);
-      label.textContent = `${formatDate(activeNote.created_at)} · ${info.displayTitle}`;
+    const activeItem = railItems[closestIdx];
+    if (activeItem) {
+      label.textContent = activeItem.text;
       label.style.top = `${cachedY[closestIdx]}px`;
       label.classList.add('visible');
     }
@@ -306,11 +328,17 @@ function renderVernierRail(filtered) {
   };
 }
 
+const MATURITY_LABELS = { all: '全部', spark: '碎片', growing: '生长中', essay: '成型' };
+
 function renderContextStrip() {
   const hasExtra = Boolean(state.activeTag || state.searchQuery.trim());
   $('activeContext').classList.toggle('visible', hasExtra);
   if (hasExtra) {
-    $('activeFilterText').textContent = state.activeTag ? `#${state.activeTag}` : `「${state.searchQuery.trim()}」`;
+    const parts = [];
+    if (state.maturityFilter !== 'all') parts.push(MATURITY_LABELS[state.maturityFilter]);
+    if (state.activeTag) parts.push(`#${state.activeTag}`);
+    if (state.searchQuery.trim()) parts.push(`「${state.searchQuery.trim()}」`);
+    $('activeFilterText').textContent = parts.join(' × ');
     $('inlineMonographBtn').textContent = state.monographMode ? '返回索引' : '合集通读';
   }
 }
@@ -355,12 +383,23 @@ function renderFeed(flipNewNoteNum = null) {
   }
 
   const q = state.searchQuery.trim();
+  const distinctMonths = new Set(filtered.map((n) => formatDate(n.created_at).slice(0, 7)));
+  const showMonths = distinctMonths.size > 1;
+  let lastYM = '';
+
   feed.innerHTML = `<div class="stream" id="noteStream">${filtered.map((note) => {
     const info = analyzeNote(note);
     const visibleTags = info.labels.filter((l) => l !== 'featured');
     const hitHtml = q ? buildHitSnippet(info.plain, q) : '';
     const freshDot = info.freshInk ? `<span class="fresh-ink-dot" title="24小时内更新"></span>` : '';
-    const dateMeta = `${freshDot}${formatDate(note.created_at)}${note.comments ? `<span class="sep-dot">·</span>${note.comments}` : ''}`;
+    const appendBadge = note.comments ? `<span class="append-indicator" title="${note.comments} 条追记">↳ ${note.comments}</span>` : '';
+    const dateMeta = `${freshDot}${formatDate(note.created_at)}${appendBadge}`;
+    const ym = formatDate(note.created_at).slice(0, 7);
+    let monthHeader = '';
+    if (showMonths && ym && ym !== lastYM) {
+      lastYM = ym;
+      monthHeader = `<div class="month-divider">${ym.replace('.', ' · ')}</div>`;
+    }
     const pencil = state.sessionReadNotes.has(note.number) ? `<span class="pencil-mark" title="本次会话已读"></span>` : '';
     const cjkHang = (s) => (/^[「『“《（]/.test(String(s || '').trim()) ? ' cjk-hang' : '');
 
@@ -390,7 +429,7 @@ function renderFeed(flipNewNoteNum = null) {
       `;
     }
 
-    return `
+    return `${monthHeader}
       <article class="note-entry" id="feed-entry-${note.number}" data-open-stack="${note.number}">
         ${pencil}${innerHtml}
         ${visibleTags.length ? `
@@ -581,6 +620,43 @@ function markSessionRead(noteNum) {
   }
 }
 
+function syncStackHash() {
+  try {
+    if (!state.paneStack.length) {
+      history.replaceState(null, '', location.pathname);
+    } else if (state.paneStack.length === 1) {
+      history.replaceState(null, '', `#note-${state.paneStack[0]}`);
+    } else {
+      history.replaceState(null, '', `#stack=${state.paneStack.join(',')}`);
+    }
+  } catch {}
+}
+
+function openAboutCard() {
+  const existing = state.notes.find((n) => {
+    const ls = (n.labels || []).map((l) => (typeof l === 'string' ? l : l.name).toLowerCase());
+    return ls.includes('about') || ls.includes('start-here');
+  });
+  if (existing) {
+    openNoteInStack(existing.number, -1, null);
+    return;
+  }
+  const virtualNum = 0;
+  if (!state.notes.some((n) => n.number === 0)) {
+    state.notes.push({
+      number: 0,
+      title: '关于这个花园与我',
+      body: '这里是我日常思考的公开工作台，用来存放还在生长中的碎片、拆解与实验记录，顺便等几个同频的人。\n\n## 怎么逛这个花园\n\n- **底部 Dock** 按思考成熟度分层：**碎片 → 生长中 → 成型**，点击 `#标签` 可与成熟度叠加筛选。\n- 点击正文里的 `#编号` 会在右侧**横向叠开**关联卡片，支持键盘 `← / →` 漫游，且网址会自动记录整条思考路径（`#stack=...`）方便直接分享。\n- 划选任意句子即可生成**活版摘录卡片**或复制带出处引用。\n\n## 找到我\n\n如果你对某条笔记有共鸣或反驳，欢迎直接前往 [GitHub Issues](https://github.com/ajaypaswanajaypaswan845-lab/ajaypaswanajaypaswan845-lab.github.io/issues) 留言交流。',
+      labels: [{ name: 'about' }],
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      comments: 0,
+      _virtual: true
+    });
+  }
+  openNoteInStack(virtualNum, -1, null);
+}
+
 function openNoteInStack(noteNum, fromPaneIdx, originRect = null) {
   if (!state.notes.some((n) => n.number === noteNum)) return;
   hideSelectionChip();
@@ -603,7 +679,7 @@ function openNoteInStack(noteNum, fromPaneIdx, originRect = null) {
 
   playPaperLift();
   renderStack(isFreshOpen ? originRect : null);
-  try { history.replaceState(null, '', `#note-${noteNum}`); } catch {}
+  syncStackHash();
 }
 
 function closeStack(instant = false) {
@@ -720,8 +796,8 @@ function renderStack(flipOriginRect = null) {
     const note = state.notes.find((n) => n.number === num);
     if (!note) return '';
     const info = analyzeNote(note);
-    const related = findRelatedNotes(note);
-    const nextNote = getNextNoteInStream(note.number);
+    const links = findNoteLinks(note, state.notes.filter((x) => !x._virtual));
+    const nextNote = note._virtual ? null : getNextNoteInStream(note.number);
     const nextInfo = nextNote ? analyzeNote(nextNote) : null;
     const animClass = (idx === 0 && flipOriginRect) ? '' : 'slide-in';
     const isFocused = idx === state.focusedPaneIdx;
@@ -738,11 +814,11 @@ function renderStack(flipOriginRect = null) {
               ${info.freshInk ? '<span class="fresh-ink-dot" title="24小时内更新"></span>' : ''}${formatDateTime(note.created_at)}
             </span>
             <div class="pane-head-actions" style="display:flex;align-items:center;gap:12px;">
-              <button class="text-btn" data-copy-link="${note.number}">链接</button>
-              <button class="text-btn" data-copy-md="${note.number}">MD</button>
-              ${state.token ? `<button class="text-btn" data-edit-note="${note.number}">编辑</button>` : ''}
-              ${state.token ? `<button class="text-btn" data-archive-note="${note.number}">归档</button>` : ''}
-              <button class="text-btn" data-close-pane="${idx}" style="font-size:14px;">×</button>
+              <button class="text-btn" data-copy-link="${note.number}" title="${state.paneStack.length > 1 ? '复制整条思考路径链接' : '复制本篇链接'}">链接</button>
+              <button class="text-btn" data-copy-md="${note.number}" title="复制本篇 Markdown 源码">MD</button>
+              ${state.token && !note._virtual ? `<button class="text-btn" data-edit-note="${note.number}" title="编辑本篇">编辑</button>` : ''}
+              ${state.token && !note._virtual ? `<button class="text-btn" data-archive-note="${note.number}" title="归档至 Closed Issues">归档</button>` : ''}
+              <button class="text-btn" data-close-pane="${idx}" title="关闭此卡片 (ESC)" style="font-size:14px;">×</button>
             </div>
           </div>
           <div class="pane-scroll" data-scroll-pane="${idx}">
@@ -753,13 +829,32 @@ function renderStack(flipOriginRect = null) {
             </div>
             <article class="md" data-selectable-note="${note.number}">${renderMarkdown(note.body, state.notes)}</article>
 
-            ${related.length ? `
+            ${links.outbound.length ? `
               <div class="pane-section">
-                <div class="pane-section-label"><span>关联笔记</span><span>点击叠开</span></div>
-                ${related.map((r) => {
+                <div class="pane-section-label"><span>提及了 · 出链</span><span>${links.outbound.length}</span></div>
+                ${links.outbound.slice(0, 5).map((r) => {
                   const ri = analyzeNote(r);
                   return `<button class="related-row" data-ref-note="${r.number}"><span>${escapeHtml(ri.displayTitle)}</span><span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-muted);">#${r.number}</span></button>`;
                 }).join('')}
+                ${links.outbound.length > 5 ? `<div class="extra-links" style="display:none;">${links.outbound.slice(5).map((r) => `<button class="related-row" data-ref-note="${r.number}"><span>${escapeHtml(analyzeNote(r).displayTitle)}</span><span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-muted);">#${r.number}</span></button>`).join('')}</div><button class="text-btn collapse-links-btn" data-expand-links>展开其余 ${links.outbound.length - 5} 条</button>` : ''}
+              </div>
+            ` : ''}
+
+            ${links.backlinks.length ? `
+              <div class="pane-section">
+                <div class="pane-section-label"><span>被提及于 · 反链</span><span>${links.backlinks.length}</span></div>
+                ${links.backlinks.slice(0, 5).map((b) => {
+                  const bi = analyzeNote(b.note);
+                  return `<button class="backlink-card" data-ref-note="${b.note.number}"><div class="backlink-top"><span>${escapeHtml(bi.displayTitle)}</span><span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-muted);">#${b.note.number}</span></div>${b.context ? `<div class="backlink-ctx">${escapeHtml(b.context)}</div>` : ''}</button>`;
+                }).join('')}
+                ${links.backlinks.length > 5 ? `<div class="extra-links" style="display:none;">${links.backlinks.slice(5).map((b) => `<button class="backlink-card" data-ref-note="${b.note.number}"><div class="backlink-top"><span>${escapeHtml(analyzeNote(b.note).displayTitle)}</span><span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-muted);">#${b.note.number}</span></div>${b.context ? `<div class="backlink-ctx">${escapeHtml(b.context)}</div>` : ''}</button>`).join('')}</div><button class="text-btn collapse-links-btn" data-expand-links>展开其余 ${links.backlinks.length - 5} 条</button>` : ''}
+              </div>
+            ` : ''}
+
+            ${!links.outbound.length && !links.backlinks.length && links.sharedTagNotes.length ? `
+              <div class="pane-section">
+                <div class="pane-section-label"><span>同主题</span><span>${links.sharedTagNotes.length}</span></div>
+                ${links.sharedTagNotes.slice(0, 4).map((r) => `<button class="related-row" data-ref-note="${r.number}"><span>${escapeHtml(analyzeNote(r).displayTitle)}</span><span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-muted);">#${r.number}</span></button>`).join('')}
               </div>
             ` : ''}
 
@@ -868,11 +963,19 @@ function setupStackDelegation() {
     const focusSp = e.target.closest('[data-focus-pane]');
     if (focusSp) { playTick(1500); focusStackedPane(Number(focusSp.getAttribute('data-focus-pane'))); return; }
 
+    const expandBtn = e.target.closest('[data-expand-links]');
+    if (expandBtn) {
+      const box = expandBtn.previousElementSibling;
+      if (box) box.style.display = 'block';
+      expandBtn.remove();
+      return;
+    }
     const copyLinkBtn = e.target.closest('[data-copy-link]');
     if (copyLinkBtn) {
       playStamp();
-      morphButtonText(copyLinkBtn, '已复制', 1200);
-      copyText(`${location.origin}${location.pathname}#note-${copyLinkBtn.getAttribute('data-copy-link')}`, '', true);
+      const hashPart = state.paneStack.length > 1 ? `#stack=${state.paneStack.join(',')}` : `#note-${copyLinkBtn.getAttribute('data-copy-link')}`;
+      morphButtonText(copyLinkBtn, state.paneStack.length > 1 ? '路径已复制' : '已复制', 1200);
+      copyText(`${location.origin}${location.pathname}${hashPart}`, '', true);
       return;
     }
     const copyMdBtn = e.target.closest('[data-copy-md]');
@@ -925,8 +1028,13 @@ function runRandomShuffleRitual() {
   setTimeout(() => btn.classList.remove('spinning'), 440);
 
   playShuffleRiffle();
-  const pool = state.notes;
-  const finalPick = pool[Math.floor(Math.random() * pool.length)];
+  const pool = state.notes.filter((n) => !n._virtual);
+  if (!pool.length) return;
+  if (!state.shuffleBag.length) {
+    state.shuffleBag = pool.map((n) => n.number).sort(() => Math.random() - 0.5);
+  }
+  const pickedNum = state.shuffleBag.pop();
+  const finalPick = pool.find((n) => n.number === pickedNum) || pool[0];
 
   if (pool.length <= 1) {
     const row = $(`feed-entry-${finalPick.number}`);
@@ -1078,19 +1186,39 @@ function renderCmdkBody() {
   const tagCounts = {};
   state.notes.forEach((n) => (n.labels || []).forEach((l) => { const name = typeof l === 'string' ? l : l.name; if (name !== 'featured') tagCounts[name] = (tagCounts[name] || 0) + 1; }));
   const tags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]);
-  const matched = state.notes.filter((n) => { if (!q) return true; const info = analyzeNote(n); return `${n.title || ''} ${n.body || ''} ${info.labels.join(' ')}`.toLowerCase().includes(q.toLowerCase()); }).slice(0, 8);
+  const ql = q.toLowerCase();
+  const matched = state.notes
+    .filter((n) => !n._virtual)
+    .map((n) => {
+      if (!ql) return { n, score: 1, snippet: analyzeNote(n).plain.slice(0, 72) };
+      const info = analyzeNote(n);
+      const titleHit = !info.isTitleless && (n.title || '').toLowerCase().includes(ql);
+      const cachedComments = state.commentsCache.get(n.number) || n._fallbackComments || [];
+      const commentHit = cachedComments.find((c) => (c.body || '').toLowerCase().includes(ql));
+      const bodyHit = `${n.body || ''} ${info.labels.join(' ')}`.toLowerCase().includes(ql);
+      const score = titleHit ? 3 : commentHit ? 2 : bodyHit ? 1 : 0;
+      const snippet = commentHit
+        ? `追记：${buildHitSnippet(commentHit.body, q)}`
+        : buildHitSnippet(info.plain, q) || escapeHtml(info.plain.slice(0, 72));
+      return { n, score, snippet };
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 8);
 
   let html = '';
   if (q) html += `<button class="cmdk-item" id="cmdkApplyFilter"><div style="display:flex;justify-content:space-between;font-size:13.5px;"><span>在首页筛选 「${escapeHtml(q)}」</span><span style="color:var(--ink-muted);">${matched.length} 条</span></div></button>`;
   if (tags.length && !q) html += `<div class="cmdk-label">标签</div><div style="display:flex;gap:12px;flex-wrap:wrap;padding:4px 10px 10px;">${tags.map(([t, c]) => `<button class="text-btn" data-cmdk-tag="${escapeHtml(t)}">#${escapeHtml(t)} (${c})</button>`).join('')}</div>`;
   html += `<div class="cmdk-label">${q ? '匹配笔记' : '最近'}</div>`;
-  html += matched.length ? matched.map((n) => {
+  html += matched.length ? matched.map(({ n, snippet }) => {
     const info = analyzeNote(n);
-    return `<button class="cmdk-item" data-cmdk-open="${n.number}"><div style="display:flex;justify-content:space-between;font-size:13.5px;font-weight:500;"><span>${escapeHtml(info.displayTitle)}</span><span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-muted);">${formatDate(n.created_at)}</span></div><div style="font-size:12.5px;color:var(--ink-muted);">${q ? buildHitSnippet(info.plain, q) : escapeHtml(info.plain.slice(0, 72))}</div></button>`;
-  }).join('') : `<div style="padding:18px;text-align:center;font-size:13px;color:var(--ink-muted);">无匹配结果</div>`;
+    return `<button class="cmdk-item" data-cmdk-open="${n.number}"><div style="display:flex;justify-content:space-between;font-size:13.5px;font-weight:500;"><span>${escapeHtml(info.displayTitle)}</span><span style="font-family:var(--font-mono);font-size:11px;color:var(--ink-muted);">${formatDate(n.created_at)}</span></div><div style="font-size:12.5px;color:var(--ink-muted);">${snippet}</div></button>`;
+  }).join('') : `<div style="padding:22px 16px;text-align:center;font-size:13px;color:var(--ink-muted);"><div>没有找到包含 「${escapeHtml(q)}」 的笔记</div><button class="btn cmdk-empty-cta" id="cmdkRandomBtn">去随机漫步一篇 →</button></div>`;
 
   const body = $('cmdkBody');
   body.innerHTML = html;
+  const randBtn = $('cmdkRandomBtn');
+  if (randBtn) randBtn.addEventListener('click', () => { closeCmdk(); runRandomShuffleRitual(); });
   const applyBtn = $('cmdkApplyFilter');
   if (applyBtn) applyBtn.addEventListener('click', () => { state.searchQuery = q; closeCmdk(); closeStack(true); renderAll(true); });
   body.querySelectorAll('[data-cmdk-tag]').forEach((b) => b.addEventListener('click', () => { playTick(1600); state.activeTag = b.getAttribute('data-cmdk-tag'); state.searchQuery = ''; closeCmdk(); closeStack(true); renderAll(true); }));
@@ -1210,7 +1338,21 @@ async function handleSaveNow() {
   finally { btn.disabled = false; btn.textContent = '保存'; }
 }
 
-function handleHashDeepLink() { const m = location.hash.match(/^#note-(\d+)$/); if (m) openNoteInStack(Number(m[1]), -1, null); }
+function handleHashDeepLink() {
+  const sm = location.hash.match(/^#stack=([\d,]+)$/);
+  if (sm) {
+    const nums = sm[1].split(',').map(Number).filter((n) => state.notes.some((x) => x.number === n));
+    if (nums.length) {
+      state.paneStack = nums;
+      state.focusedPaneIdx = nums.length - 1;
+      nums.forEach(markSessionRead);
+      renderStack(null);
+      return;
+    }
+  }
+  const m = location.hash.match(/^#note-(\d+)$/);
+  if (m) openNoteInStack(Number(m[1]), -1, null);
+}
 
 function closeQuoteModal() {
   $('quoteCardModal').classList.remove('open');
@@ -1238,6 +1380,7 @@ function bindEvents() {
     focusStackedPane(Number(node.getAttribute('data-trail-idx')));
   });
 
+  $('openAboutBtn').addEventListener('click', openAboutCard);
   $('homeResetBtn').addEventListener('click', () => {
     registerRapidAction(); playSegmentDetent(0);
     state.maturityFilter = 'all'; state.activeTag = null; state.searchQuery = ''; state.monographMode = false;
