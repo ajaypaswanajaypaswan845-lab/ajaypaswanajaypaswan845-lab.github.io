@@ -60,11 +60,11 @@
     <div class="hover-pop-body" id="hoverPopBody"></div>
   </div>
 
-  <!-- Tactile Text Selection Chip -->
+  <!-- Selection-as-Canvas Floating Chip (> 6 chars) -->
   <div class="selection-chip" id="selectionChip" role="toolbar" aria-label="划词操作">
-    <button class="sel-btn" id="selCopyBtn">复制金句</button>
+    <button class="sel-btn" id="selCopyBtn">复制引用</button>
     <span class="sel-sep"></span>
-    <button class="sel-btn" id="selQuoteBtn">引用写新笔记</button>
+    <button class="sel-btn" id="selCardBtn">摘录卡片</button>
   </div>
 
   <!-- Keycap HUD -->
@@ -100,10 +100,12 @@
           <span class="dock-tip">随机漫步</span>
         </button>
         <button class="dock-btn" id="dockSoundBtn" aria-label="触觉微音效">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-            <path id="soundOnPath" d="M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14" style="display:none;"/>
-            <path id="soundOffPath" d="m22 9-6 6M16 9l6 6"/>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <polygon points="10 5 5.5 9 2 9 2 15 5.5 15 10 19 10 5"/>
+            <path class="sound-wave w1" d="M13.5 9.5a3.5 3.5 0 0 1 0 5"/>
+            <path class="sound-wave w2" d="M16.2 7.2a6.8 6.8 0 0 1 0 9.6"/>
+            <path class="sound-wave w3" d="M19 4.8a10.2 10.2 0 0 1 0 14.4"/>
+            <path id="soundOffPath" d="m21 9.5-5 5M16 9.5l5 5"/>
           </svg>
           <span class="dock-tip" id="dockSoundTip">触觉微音效：关</span>
         </button>
@@ -163,6 +165,21 @@
       <button class="btn solid" id="publishNoteBtn">发布 · ⌘↵</button>
     </div>
   </aside>
+
+  <!-- Quote Card Share Modal -->
+  <div class="modal-overlay" id="quoteCardModal">
+    <div class="modal-card" style="width:min(480px, 100%);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <span style="font-size:14px;font-weight:600;">摘录卡片</span>
+        <button class="text-btn" id="closeQuoteCardBtn">关闭</button>
+      </div>
+      <img id="quoteCardImg" class="quote-card-preview" alt="摘录卡片预览" />
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn" id="quoteToNoteBtn">引用写新笔记</button>
+        <a class="btn solid" id="downloadQuoteCardBtn" download="note-excerpt.png" style="text-decoration:none;">下载 PNG</a>
+      </div>
+    </div>
+  </div>
 
   <!-- Auth Modal -->
   <div class="modal-overlay" id="authModal">

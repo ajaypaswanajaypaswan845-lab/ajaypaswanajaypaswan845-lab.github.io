@@ -762,3 +762,112 @@ body.writer-mode .writing-badge {
   70% { transform: scale(0.95) rotate(6deg); }
   100% { transform: scale(1) rotate(0deg); }
 }
+
+/* ============================================
+   V8 DESIGN ENGINEERING — INVISIBLE DETAILS
+   ============================================ */
+
+/* 1. Rauno Tactile Micro-Switch Press (25ms down, 160ms spring release) */
+.dock-btn {
+  transform: translate3d(0, var(--dock-hover-y, 0px), 0) scale(var(--dock-hover-s, 1));
+  transition: transform 160ms var(--spring-css), background 0.16s var(--spring-css), color 0.16s var(--spring-css);
+}
+.dock-btn:active {
+  transform: translate3d(0, var(--dock-hover-y, 0px), 0) scale(0.93) !important;
+  transition-duration: 25ms !important;
+}
+.seg-btn {
+  transition: color 0.18s var(--spring-css), transform 160ms var(--spring-css);
+}
+.seg-btn:active {
+  transform: scale(0.95);
+  transition-duration: 25ms;
+}
+.pane-head .text-btn:active,
+.btn:active {
+  transform: scale(0.95);
+  transition-duration: 25ms !important;
+}
+
+/* Safe Triangle: Popover becomes pointer-interactive when visible */
+.hover-popover.visible {
+  pointer-events: auto;
+}
+
+/* 2. Emil In-Place Blur + Scale Morph */
+.morphing {
+  filter: blur(2px);
+  transform: scale(0.88);
+  opacity: 0.35 !important;
+}
+
+/* 3-Wave Staggered Sound Arcs (30ms stagger on enable) */
+.sound-wave {
+  opacity: 0;
+  transform-origin: left center;
+  transform: scale(0.75);
+  transition: opacity 0.18s var(--spring-css), transform 0.22s var(--spring-css);
+}
+.dock-btn.sound-on .sound-wave {
+  opacity: 1;
+  transform: scale(1);
+}
+.dock-btn.sound-on .sound-wave.w1 { transition-delay: 0ms; }
+.dock-btn.sound-on .sound-wave.w2 { transition-delay: 30ms; }
+.dock-btn.sound-on .sound-wave.w3 { transition-delay: 60ms; }
+
+/* 3. Andy Spatial Permanence — Return Pulse on List Entry */
+.note-entry::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--ink);
+  opacity: 0;
+  transform: scaleY(0.4);
+  pointer-events: none;
+}
+.note-entry.return-pulse::before {
+  animation: returnAnchorPulse 0.85s var(--spring-css) forwards;
+}
+@keyframes returnAnchorPulse {
+  0% { opacity: 0; transform: scaleY(0.35); }
+  22% { opacity: 0.72; transform: scaleY(1); }
+  100% { opacity: 0; transform: scaleY(0.85); }
+}
+
+/* Spine Session Read / Active Focus Dot */
+.spine-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1.2px solid var(--ink-muted);
+  background: transparent;
+  transition: all 0.2s var(--spring-css);
+}
+.pane.focused-pane .spine-dot {
+  border-color: var(--ink);
+  background: var(--ink);
+  transform: scale(1.15);
+}
+.pane.focused-pane .pane-spine-title {
+  color: var(--ink);
+}
+
+/* Quote Card Preview Modal */
+.quote-card-preview {
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  display: block;
+  margin-bottom: 14px;
+}
+
+/* Frequency-aware transition compression */
+.stream-wrap {
+  transition: opacity var(--dur-exit) var(--spring-css), transform var(--dur-enter) var(--spring-css);
+}

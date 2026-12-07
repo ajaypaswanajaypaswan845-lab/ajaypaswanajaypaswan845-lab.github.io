@@ -1,4 +1,4 @@
-// Main Application Orchestrator — V7 Physical Paper, Ink, Card & Mechanical Tactility
+// Main Application Orchestrator — V8 Design Engineering & Invisible Details
 import {
   CONFIG,
   FALLBACK_NOTES,
@@ -13,7 +13,9 @@ import {
   isSoundEnabled,
   setSoundEnabled,
   playTick,
+  playVernierPluck,
   playSegmentDetent,
+  playRatchetStep,
   playStamp,
   playRatchetClick,
   playShuffleRiffle,
@@ -22,6 +24,8 @@ import {
   playPaperSettle
 } from './sound.js';
 import {
+  registerRapidAction,
+  isFastCadence,
   initInteractiveDotGrid,
   moveSegIndicator,
   glideHoverPlate,
@@ -32,12 +36,15 @@ import {
   animateListFlipInsert,
   updateOcclusionShadows,
   attachFlickToDismiss,
+  initPopoverSafeTriangle,
   showInertialPopover,
   moveInertialPopover,
-  hideInertialPopover,
+  scheduleHidePopover,
+  hideInertialPopoverNow,
   transitionThemeFromPoint,
   morphButtonText,
-  flashKeycapHUD
+  flashKeycapHUD,
+  renderQuoteCardDataUrl
 } from './physics.js';
 import {
   storageGet,
@@ -61,6 +68,8 @@ const state = {
   searchQuery: '',
   monographMode: false,
   paneStack: [],
+  focusedPaneIdx: 0,
+  sessionReadNotes: new Set(),
   liftedNoteNum: null,
   liftedOriginRect: null,
   editingNoteNumber: null,
@@ -101,7 +110,16 @@ async function copyText(text, label = '已复制', silent = false) {
   return ok;
 }
 
+// Circadian Paper Color Temperature (subtle 2-3% drift by local hour)
+function applyCircadianDaypart() {
+  const h = new Date().getHours();
+  const part = h >= 5 && h < 12 ? 'morning' : h >= 12 && h < 17 ? 'day' : 'evening';
+  document.documentElement.setAttribute('data-daypart', part);
+}
+
 function initTheme() {
+  applyCircadianDaypart();
+  setInterval(applyCircadianDaypart, 15 * 60 * 1000);
   const saved = storageGet('notes_theme');
   const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   applyTheme(saved || (prefersDark ? 'dark' : 'light'));
@@ -124,7 +142,6 @@ function updateSoundButtonUI() {
   const btn = $('dockSoundBtn');
   if (!btn) return;
   btn.classList.toggle('sound-on', on);
-  $('soundOnPath').style.display = on ? 'block' : 'none';
   $('soundOffPath').style.display = on ? 'none' : 'block';
   $('dockSoundTip').textContent = on ? '触觉微音效：开' : '触觉微音效：关';
 }
@@ -155,7 +172,7 @@ function getFilteredNotes() {
 }
 
 /* ============================================
-   VERNIER CALIPER EDGE SCRUBBER + MERCURY READING FOLLOWER
+   VERNIER CALIPER EDGE SCRUBBER (COMB-STRING AUDIO + MERCURY FOLLOWER)
    ============================================ */
 let lastVernierIdx = -1;
 
@@ -171,15 +188,10 @@ function updateMercuryTracker() {
   document.querySelectorAll('.note-entry').forEach((el) => {
     const r = el.getBoundingClientRect();
     const d = Math.abs(r.top + r.height * 0.35 - midY);
-    if (d < bestDist) {
-      bestDist = d;
-      bestNum = el.getAttribute('data-open-stack');
-    }
+    if (d < bestDist) { bestDist = d; bestNum = el.getAttribute('data-open-stack'); }
   });
 
-  ticks.forEach((t) => {
-    t.classList.toggle('mercury', t.getAttribute('data-vernier-num') === bestNum);
-  });
+  ticks.forEach((t) => t.classList.toggle('mercury', t.getAttribute('data-vernier-num') === bestNum));
 }
 
 function renderVernierRail(filtered) {
@@ -214,7 +226,7 @@ function renderVernierRail(filtered) {
 
     if (closestIdx !== lastVernierIdx) {
       lastVernierIdx = closestIdx;
-      playTick(2350, 0.011);
+      playVernierPluck(ticks.length > 1 ? closestIdx / (ticks.length - 1) : 0.5);
     }
     const activeNote = filtered[closestIdx];
     const activeTick = ticks[closestIdx];
@@ -351,9 +363,7 @@ function renderFeed(flipNewNoteNum = null) {
       });
     });
     stream.addEventListener('mouseleave', () => hideHoverPlate($('hoverPlate')));
-    if (flipNewNoteNum !== null) {
-      animateListFlipInsert(stream, `feed-entry-${flipNewNoteNum}`);
-    }
+    if (flipNewNoteNum !== null) animateListFlipInsert(stream, `feed-entry-${flipNewNoteNum}`);
   }
   wireInteractions(feed, -1);
 }
@@ -362,11 +372,12 @@ function renderAll(animateSwitch = false, flipNewNoteNum = null) {
   renderContextStrip();
   if (animateSwitch) {
     const wrap = $('streamWrap');
+    const delay = isFastCadence() ? 65 : 115;
     wrap.classList.add('switching');
     setTimeout(() => {
       renderFeed(flipNewNoteNum);
       requestAnimationFrame(() => wrap.classList.remove('switching'));
-    }, 120);
+    }, delay);
   } else {
     renderFeed(flipNewNoteNum);
   }
@@ -404,7 +415,7 @@ function wireInteractions(container, fromPaneIdx) {
     const num = Number(el.getAttribute('data-ref-note'));
     el.addEventListener('click', (e) => {
       e.stopPropagation();
-      hideInertialPopover($('hoverPopover'));
+      hideInertialPopoverNow($('hoverPopover'));
       openNoteInStack(num, fromPaneIdx, null);
     });
     el.addEventListener('mouseenter', (e) => {
@@ -418,7 +429,7 @@ function wireInteractions(container, fromPaneIdx) {
       playTick(2200, 0.014);
     });
     el.addEventListener('mousemove', (e) => moveInertialPopover($('hoverPopover'), e));
-    el.addEventListener('mouseleave', () => hideInertialPopover($('hoverPopover')));
+    el.addEventListener('mouseleave', () => scheduleHidePopover($('hoverPopover'), 140));
   });
 }
 
@@ -455,13 +466,40 @@ function setLiftedRow(noteNum) {
   }
 }
 
+// Spatial Permanence: Return Anchor Pulse on the last-read entry
+function triggerReturnPulse(noteNum) {
+  if (noteNum === null) return;
+  const row = $(`feed-entry-${noteNum}`);
+  if (!row) return;
+  row.classList.remove('return-pulse');
+  void row.offsetWidth;
+  row.classList.add('return-pulse');
+  setTimeout(() => row.classList.remove('return-pulse'), 900);
+}
+
+function focusStackedPane(idx) {
+  const ws = $('stackWorkspace');
+  if (!ws || idx < 0 || idx >= state.paneStack.length) return;
+  state.focusedPaneIdx = idx;
+  ws.querySelectorAll('.pane').forEach((p) => {
+    p.classList.toggle('focused-pane', Number(p.getAttribute('data-pane-idx')) === idx);
+  });
+  const target = ws.querySelector(`.pane[data-pane-idx="${idx}"]`);
+  if (target) {
+    target.scrollIntoView({ behavior: 'smooth', inline: 'start' });
+    setTimeout(() => updateOcclusionShadows(ws), 260);
+  }
+}
+
 function openNoteInStack(noteNum, fromPaneIdx, originRect = null) {
   if (!state.notes.some((n) => n.number === noteNum)) return;
   hideSelectionChip();
+  state.sessionReadNotes.add(noteNum);
   const isFreshOpen = fromPaneIdx === -1;
 
   if (isFreshOpen) {
     state.paneStack = [noteNum];
+    state.focusedPaneIdx = 0;
     state.liftedOriginRect = originRect;
     setLiftedRow(noteNum);
   } else {
@@ -469,6 +507,7 @@ function openNoteInStack(noteNum, fromPaneIdx, originRect = null) {
     state.paneStack = existing !== -1
       ? state.paneStack.slice(0, existing + 1)
       : [...state.paneStack.slice(0, fromPaneIdx + 1), noteNum];
+    state.focusedPaneIdx = state.paneStack.length - 1;
   }
 
   playPaperLift();
@@ -479,6 +518,8 @@ function openNoteInStack(noteNum, fromPaneIdx, originRect = null) {
 function closeStack(instant = false) {
   if (!state.paneStack.length) return;
   hideSelectionChip();
+  hideInertialPopoverNow($('hoverPopover'));
+  const returnNum = state.paneStack[state.focusedPaneIdx] ?? state.liftedNoteNum;
   const ws = $('stackWorkspace');
   const firstPane = ws.querySelector('.pane[data-pane-idx="0"]');
   const originEl = state.liftedNoteNum !== null ? $(`feed-entry-${state.liftedNoteNum}`) : null;
@@ -486,6 +527,7 @@ function closeStack(instant = false) {
 
   playPaperSettle();
   state.paneStack = [];
+  state.focusedPaneIdx = 0;
   document.body.classList.remove('stack-open');
   $('stackBackdrop').classList.remove('open');
 
@@ -495,6 +537,7 @@ function closeStack(instant = false) {
     ws.innerHTML = '';
     setLiftedRow(null);
     state.liftedOriginRect = null;
+    if (!instant) triggerReturnPulse(returnNum);
   };
 
   if (!instant && firstPane && targetRect) {
@@ -505,7 +548,7 @@ function closeStack(instant = false) {
   try { history.replaceState(null, '', location.pathname); } catch {}
 }
 
-// Progressive Ratchet Overscroll Tension Page-Flip
+// Overscroll Ratchet Winding (30% / 60% / 90% ticks + 100% Pop & Lock)
 function wireOverscrollFlip(scrollEl, paneIdx, nextNote) {
   if (!scrollEl || !nextNote) return;
   const arc = scrollEl.querySelector('.pull-arc-fg');
@@ -515,6 +558,7 @@ function wireOverscrollFlip(scrollEl, paneIdx, nextNote) {
 
   const CIRC = 62.83;
   let tension = 0;
+  let lastDetent = 0;
   let decayTimer = null;
   let flipped = false;
 
@@ -527,24 +571,32 @@ function wireOverscrollFlip(scrollEl, paneIdx, nextNote) {
     if (flipped) return;
     const atBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 6;
     if (atBottom && e.deltaY > 0) {
-      // Progressive ratchet resistance near 100%
       const resistance = 1 - tension * 0.58;
       tension = Math.min(1, tension + (e.deltaY / 240) * resistance);
       renderTension();
+
+      const curDetent = tension >= 0.9 ? 3 : tension >= 0.6 ? 2 : tension >= 0.3 ? 1 : 0;
+      if (curDetent > lastDetent) {
+        lastDetent = curDetent;
+        playRatchetStep(curDetent);
+      }
+
       clearTimeout(decayTimer);
       if (tension >= 1) {
         flipped = true;
         if (svg) svg.classList.add('pop');
-        playRatchetClick();
+        playStamp();
         setTimeout(() => {
           playPaperLift();
           state.paneStack[paneIdx] = nextNote.number;
+          state.sessionReadNotes.add(nextNote.number);
           if (paneIdx === 0) setLiftedRow(nextNote.number);
           renderStack(null);
         }, 160);
       } else {
         decayTimer = setTimeout(() => {
           tension = 0;
+          lastDetent = 0;
           renderTension();
         }, 260);
       }
@@ -553,10 +605,11 @@ function wireOverscrollFlip(scrollEl, paneIdx, nextNote) {
 
   cue.addEventListener('click', () => {
     if (svg) svg.classList.add('pop');
-    playRatchetClick();
+    playStamp();
     setTimeout(() => {
       playPaperLift();
       state.paneStack[paneIdx] = nextNote.number;
+      state.sessionReadNotes.add(nextNote.number);
       if (paneIdx === 0) setLiftedRow(nextNote.number);
       renderStack(null);
     }, 120);
@@ -579,12 +632,13 @@ function renderStack(flipOriginRect = null) {
     const nextNote = getNextNoteInStream(note.number);
     const nextInfo = nextNote ? analyzeNote(nextNote) : null;
     const animClass = (idx === 0 && flipOriginRect) ? '' : 'slide-in';
+    const isFocused = idx === state.focusedPaneIdx;
     return `
-      <section class="pane ${animClass}" data-pane-idx="${idx}" data-note-num="${note.number}" style="left:${idx * 38}px;z-index:${50 + idx};">
-        <div class="pane-spine" data-focus-pane="${idx}" title="悬停抽看 · 右拖关闭">
+      <section class="pane ${animClass} ${isFocused ? 'focused-pane' : ''}" data-pane-idx="${idx}" data-note-num="${note.number}" style="left:${idx * 38}px;z-index:${50 + idx};">
+        <div class="pane-spine" data-focus-pane="${idx}" title="悬停抽看 · ←/→ 漫游 · 右拖关闭">
           <span class="pane-spine-num">${note.number}</span>
           <span class="pane-spine-title">${escapeHtml(info.displayTitle)}</span>
-          <span class="pane-spine-num">·</span>
+          <span class="spine-dot" title="${isFocused ? '当前焦点' : '本次已读'}"></span>
         </div>
         <div class="pane-main">
           <div class="pane-head" title="向右拖拽可甩关">
@@ -652,38 +706,43 @@ function renderStack(flipOriginRect = null) {
     wireInteractions(paneEl, idx);
     wireOverscrollFlip(paneEl.querySelector('.pane-scroll'), idx, getNextNoteInStream(num));
 
-    // Spine Peek-out on Hover (pull card out 12px when tucked behind another)
+    paneEl.addEventListener('mousedown', () => {
+      if (state.focusedPaneIdx !== idx) {
+        state.focusedPaneIdx = idx;
+        ws.querySelectorAll('.pane').forEach((p) => p.classList.toggle('focused-pane', Number(p.getAttribute('data-pane-idx')) === idx));
+      }
+    });
+
     const spine = paneEl.querySelector('.pane-spine');
     if (spine && idx < state.paneStack.length - 1) {
       spine.addEventListener('mouseenter', () => { paneEl.classList.add('spine-peek'); playTick(2000, 0.012); });
       spine.addEventListener('mouseleave', () => paneEl.classList.remove('spine-peek'));
     }
 
-    // Flick-to-Dismiss horizontal drag
     attachFlickToDismiss(paneEl, [paneEl.querySelector('.pane-head'), spine], () => {
       if (idx === 0) closeStack(true);
-      else { playPaperSettle(); state.paneStack = state.paneStack.slice(0, idx); renderStack(null); }
+      else { playPaperSettle(); state.paneStack = state.paneStack.slice(0, idx); state.focusedPaneIdx = state.paneStack.length - 1; renderStack(null); }
     });
   });
 
   ws.querySelectorAll('[data-close-pane]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      registerRapidAction();
       const idx = Number(btn.getAttribute('data-close-pane'));
       if (idx === 0) closeStack(false);
-      else { playPaperSettle(); state.paneStack = state.paneStack.slice(0, idx); renderStack(null); }
+      else { playPaperSettle(); state.paneStack = state.paneStack.slice(0, idx); state.focusedPaneIdx = state.paneStack.length - 1; renderStack(null); }
     });
   });
   ws.querySelectorAll('[data-focus-pane]').forEach((sp) => {
     sp.addEventListener('click', () => {
       playTick(1500);
-      const p = ws.querySelector(`.pane[data-pane-idx="${sp.getAttribute('data-focus-pane')}"]`);
-      if (p) p.scrollIntoView({ behavior: 'smooth', inline: 'start' });
+      focusStackedPane(Number(sp.getAttribute('data-focus-pane')));
     });
   });
   ws.querySelectorAll('[data-copy-link]').forEach((btn) => btn.addEventListener('click', () => {
     playStamp();
     copyText(`${location.origin}${location.pathname}#note-${btn.getAttribute('data-copy-link')}`, '', true);
-    morphButtonText(btn, '已复制');
+    morphButtonText(btn, '已复制', 1200);
   }));
   ws.querySelectorAll('[data-copy-md]').forEach((btn) => btn.addEventListener('click', () => {
     playStamp();
@@ -691,7 +750,7 @@ function renderStack(flipOriginRect = null) {
     if (!n) return;
     const info = analyzeNote(n);
     copyText(`${info.isTitleless ? '' : '# ' + n.title + '\n\n'}${n.body}`, '', true);
-    morphButtonText(btn, '已复制');
+    morphButtonText(btn, '已复制', 1200);
   }));
   ws.querySelectorAll('[data-edit-note]').forEach((btn) => btn.addEventListener('click', () => {
     const n = state.notes.find((x) => x.number === Number(btn.getAttribute('data-edit-note')));
@@ -712,7 +771,7 @@ function renderStack(flipOriginRect = null) {
   state.paneStack.forEach((num) => loadPaneAppends(num));
 }
 
-// Random Shuffle Ritual (spin + 3 riffle sounds + 2 blurred ghost flashes)
+// Random Shuffle Ritual
 function runRandomShuffleRitual() {
   if (!state.notes.length) return;
   const btn = $('dockRandomBtn');
@@ -735,6 +794,7 @@ function runRandomShuffleRitual() {
   const ghost2 = pool[Math.floor(Math.random() * pool.length)];
 
   state.paneStack = [ghost1.number];
+  state.focusedPaneIdx = 0;
   renderStack(null);
   const ws = $('stackWorkspace');
   let p = ws.querySelector('.pane');
@@ -749,13 +809,16 @@ function runRandomShuffleRitual() {
 
   setTimeout(() => {
     state.paneStack = [finalPick.number];
+    state.sessionReadNotes.add(finalPick.number);
     setLiftedRow(finalPick.number);
     renderStack(null);
     try { history.replaceState(null, '', `#note-${finalPick.number}`); } catch {}
   }, 155);
 }
 
-// Tactile Selection Chip
+/* ============================================
+   SELECTION-AS-CANVAS (> 6 CHARS -> COPY CITATION / QUOTE CARD PNG)
+   ============================================ */
 function hideSelectionChip() {
   const chip = $('selectionChip');
   if (chip) chip.classList.remove('visible');
@@ -765,7 +828,7 @@ function handleTextSelection() {
   const sel = window.getSelection();
   if (!sel || sel.isCollapsed) { hideSelectionChip(); return; }
   const text = sel.toString().trim();
-  if (text.length < 3) { hideSelectionChip(); return; }
+  if (text.length <= 6) { hideSelectionChip(); return; }
 
   const anchorEl = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
   const article = anchorEl ? anchorEl.closest('[data-selectable-note]') : null;
@@ -958,7 +1021,7 @@ async function publishNote() {
       storageRemove('draft_title'); storageRemove('draft_body'); storageRemove('draft_tags');
       playStamp();
       showToast('已发布');
-      renderAll(false, created.number); // FLIP slide-in insertion!
+      renderAll(false, created.number);
     }
     closeComposer();
   } catch { showToast('同步失败'); }
@@ -1031,7 +1094,10 @@ function handleHashDeepLink() {
 }
 
 function bindEvents() {
+  initPopoverSafeTriangle($('hoverPopover'));
+
   $('homeResetBtn').addEventListener('click', () => {
+    registerRapidAction();
     playSegmentDetent(0);
     state.maturityFilter = 'all'; state.activeTag = null; state.searchQuery = ''; state.monographMode = false;
     const firstSeg = $('dockSegment').querySelector('[data-maturity="all"]');
@@ -1046,6 +1112,7 @@ function bindEvents() {
       const val = btn.getAttribute('data-maturity');
       const step = Number(btn.getAttribute('data-step') || 0);
       if (state.maturityFilter === val && !state.monographMode) return;
+      registerRapidAction();
       playSegmentDetent(step);
       state.maturityFilter = val;
       state.monographMode = false;
@@ -1077,19 +1144,43 @@ function bindEvents() {
   $('dockAuthBtn').addEventListener('click', openAuthModal);
   $('dockWriteBtn').addEventListener('click', () => openComposer(null));
 
-  // Selection Chip
+  // Selection-as-Canvas actions
   document.addEventListener('mouseup', () => setTimeout(handleTextSelection, 10));
   document.addEventListener('mousedown', (e) => { if (!e.target.closest('#selectionChip')) hideSelectionChip(); });
-  $('selCopyBtn').addEventListener('click', () => {
+
+  $('selCopyBtn').addEventListener('click', (e) => {
     playStamp();
-    copyText(`> ${state.selectedQuoteText}`, '金句已复制');
+    const srcNote = state.notes.find((n) => n.number === state.selectedQuoteSourceNum);
+    const title = srcNote ? analyzeNote(srcNote).displayTitle : `Note #${state.selectedQuoteSourceNum}`;
+    const url = `${location.origin}${location.pathname}#note-${state.selectedQuoteSourceNum}`;
+    const citation = `> ${state.selectedQuoteText}\n\n— [${title}](${url})`;
+    copyText(citation, '', true);
+    morphButtonText(e.currentTarget, '已复制', 700);
+    setTimeout(() => {
+      hideSelectionChip();
+      window.getSelection().removeAllRanges();
+    }, 620);
+  });
+
+  $('selCardBtn').addEventListener('click', () => {
+    playStamp();
+    const srcNote = state.notes.find((n) => n.number === state.selectedQuoteSourceNum);
+    const title = srcNote ? analyzeNote(srcNote).displayTitle : 'Notes';
+    const dateStr = srcNote ? formatDate(srcNote.created_at) : formatDate(new Date().toISOString());
+    const dataUrl = renderQuoteCardDataUrl(state.selectedQuoteText, title, dateStr);
+    $('quoteCardImg').src = dataUrl;
+    $('downloadQuoteCardBtn').href = dataUrl;
+    $('downloadQuoteCardBtn').download = `note-${state.selectedQuoteSourceNum || 'excerpt'}.png`;
+    $('quoteCardModal').classList.add('open');
     hideSelectionChip();
     window.getSelection().removeAllRanges();
   });
-  $('selQuoteBtn').addEventListener('click', () => {
+
+  $('closeQuoteCardBtn').addEventListener('click', () => $('quoteCardModal').classList.remove('open'));
+  $('quoteCardModal').addEventListener('click', (e) => { if (e.target === $('quoteCardModal')) $('quoteCardModal').classList.remove('open'); });
+  $('quoteToNoteBtn').addEventListener('click', () => {
+    $('quoteCardModal').classList.remove('open');
     const prefill = `> ${state.selectedQuoteText}\n\n（引自 #${state.selectedQuoteSourceNum}）\n\n`;
-    hideSelectionChip();
-    window.getSelection().removeAllRanges();
     openComposer(null, prefill);
   });
 
@@ -1148,14 +1239,24 @@ function bindEvents() {
   document.addEventListener('keydown', (e) => {
     const tag = document.activeElement && document.activeElement.tagName;
     const typing = tag === 'INPUT' || tag === 'TEXTAREA';
+
     if (e.key === 'Escape') {
+      registerRapidAction();
       flashKeycapHUD($('keycapHud'), 'ESC');
       closeCmdk(); closeComposer(); hideSelectionChip();
-      $('authModal').classList.remove('open'); $('nowModal').classList.remove('open');
+      $('authModal').classList.remove('open');
+      $('nowModal').classList.remove('open');
+      $('quoteCardModal').classList.remove('open');
       if (state.paneStack.length === 1) closeStack(false);
-      else if (state.paneStack.length > 1) { playPaperSettle(); state.paneStack.pop(); renderStack(null); }
+      else if (state.paneStack.length > 1) {
+        playPaperSettle();
+        state.paneStack.pop();
+        state.focusedPaneIdx = Math.min(state.focusedPaneIdx, state.paneStack.length - 1);
+        renderStack(null);
+      }
       return;
     }
+
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       flashKeycapHUD($('keycapHud'), '⌘K');
@@ -1163,6 +1264,20 @@ function bindEvents() {
       return;
     }
     if (typing) return;
+
+    // Spine Snap Navigation with Left/Right Arrow Keys when multiple panes open
+    if (state.paneStack.length > 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      e.preventDefault();
+      const delta = e.key === 'ArrowLeft' ? -1 : 1;
+      const nextIdx = Math.max(0, Math.min(state.paneStack.length - 1, state.focusedPaneIdx + delta));
+      flashKeycapHUD($('keycapHud'), e.key === 'ArrowLeft' ? '←' : '→');
+      if (nextIdx !== state.focusedPaneIdx) {
+        playTick(e.key === 'ArrowLeft' ? 1420 : 1680, 0.024);
+        focusStackedPane(nextIdx);
+      }
+      return;
+    }
+
     if (e.key === '/') {
       e.preventDefault();
       flashKeycapHUD($('keycapHud'), '/');

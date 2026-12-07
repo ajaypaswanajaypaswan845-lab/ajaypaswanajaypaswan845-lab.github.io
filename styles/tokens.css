@@ -1,10 +1,10 @@
-/* Design Tokens — Pure Optical Monochrome & Specular Materiality */
+/* Design Tokens — Optical Monochrome, Circadian Paper Tone, Frequency-Aware Timing & Reduced Motion */
 :root {
-  --bg: #FAFAFA;
+  --bg: #FAF9F7;
   --bg-surface: #FFFFFF;
   --bg-hover-plate: rgba(0, 0, 0, 0.032);
-  --bg-glass: rgba(255, 255, 255, 0.72);
-  --bg-glass-strong: rgba(255, 255, 255, 0.92);
+  --bg-glass: rgba(255, 255, 255, 0.74);
+  --bg-glass-strong: rgba(255, 255, 255, 0.93);
   --dot-color: rgba(0, 0, 0, 0.065);
   --ink: #111111;
   --ink-soft: #525252;
@@ -33,13 +33,26 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --measure: 620px;
   --spring-css: cubic-bezier(0.19, 1, 0.22, 1);
+  --dur-enter: 300ms;
+  --dur-exit: 200ms;
+}
+
+/* Subtle 2-3% Circadian Paper Color Temperature Drift (Light Mode Only) */
+[data-theme="light"][data-daypart="morning"] { --bg: #F8F9FA; }
+[data-theme="light"][data-daypart="day"]     { --bg: #FAF9F7; }
+[data-theme="light"][data-daypart="evening"] { --bg: #FBF8F3; }
+
+/* Frequency-aware rapid cadence compression (Emil Kowalski) */
+html.fast-cadence {
+  --dur-enter: 120ms;
+  --dur-exit: 90ms;
 }
 
 [data-theme="dark"] {
   --bg: #080809;
   --bg-surface: #111113;
   --bg-hover-plate: rgba(255, 255, 255, 0.045);
-  --bg-glass: rgba(22, 22, 24, 0.72);
+  --bg-glass: rgba(22, 22, 24, 0.74);
   --bg-glass-strong: rgba(24, 24, 27, 0.94);
   --dot-color: rgba(255, 255, 255, 0.065);
   --ink: #F2F2F2;
@@ -94,3 +107,13 @@ body {
 }
 
 ::selection { background: var(--ink); color: var(--bg); }
+
+/* Craftsmanship baseline: Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 120ms !important;
+  }
+}
