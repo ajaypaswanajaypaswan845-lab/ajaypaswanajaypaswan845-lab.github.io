@@ -362,28 +362,29 @@ function renderFeed(flipNewNoteNum = null) {
     const freshDot = info.freshInk ? `<span class="fresh-ink-dot" title="24小时内更新"></span>` : '';
     const dateMeta = `${freshDot}${formatDate(note.created_at)}${note.comments ? ` · ${note.comments}` : ''}`;
     const pencil = state.sessionReadNotes.has(note.number) ? `<span class="pencil-mark" title="本次会话已读"></span>` : '';
+    const cjkHang = (s) => (/^[「『“《（]/.test(String(s || '').trim()) ? ' cjk-hang' : '');
 
     let innerHtml = '';
     if (!info.isTitleless) {
       innerHtml = `
         <div class="entry-top">
-          <h2 class="entry-title">${pencil}${escapeHtml(note.title)}</h2>
+          <h2 class="entry-title${cjkHang(note.title)}">${escapeHtml(note.title)}</h2>
           <span class="entry-date">${dateMeta}</span>
         </div>
-        <div class="entry-excerpt">${hitHtml || escapeHtml(info.plain.slice(0, 118))}</div>
+        <div class="entry-excerpt${cjkHang(info.plain)}">${hitHtml || escapeHtml(info.plain.slice(0, 118))}</div>
       `;
     } else if (info.firstQuote) {
       innerHtml = `
         <div class="entry-top">
-          <div class="entry-quote">${pencil}${escapeHtml(info.firstQuote)}</div>
+          <div class="entry-quote${cjkHang(info.firstQuote)}">${escapeHtml(info.firstQuote)}</div>
           <span class="entry-date">${dateMeta}</span>
         </div>
-        ${info.nonQuoteText ? `<div class="entry-excerpt" style="color:var(--ink-soft);">${hitHtml || escapeHtml(info.nonQuoteText.slice(0, 140))}</div>` : ''}
+        ${info.nonQuoteText ? `<div class="entry-excerpt${cjkHang(info.nonQuoteText)}" style="color:var(--ink-soft);">${hitHtml || escapeHtml(info.nonQuoteText.slice(0, 140))}</div>` : ''}
       `;
     } else {
       innerHtml = `
         <div class="entry-top">
-          <p class="entry-spark">${pencil}${hitHtml || escapeHtml(info.plain)}</p>
+          <p class="entry-spark${cjkHang(info.plain)}">${hitHtml || escapeHtml(info.plain)}</p>
           <span class="entry-date">${dateMeta}</span>
         </div>
       `;
@@ -391,7 +392,7 @@ function renderFeed(flipNewNoteNum = null) {
 
     return `
       <article class="note-entry" id="feed-entry-${note.number}" data-open-stack="${note.number}">
-        ${innerHtml}
+        ${pencil}${innerHtml}
         ${visibleTags.length ? `
           <div class="entry-tags">
             ${visibleTags.map((t) => `<button class="entry-tag-btn" data-tag="${escapeHtml(t)}">#${escapeHtml(t)}</button>`).join('')}
@@ -725,7 +726,7 @@ function renderStack(flipOriginRect = null) {
     const animClass = (idx === 0 && flipOriginRect) ? '' : 'slide-in';
     const isFocused = idx === state.focusedPaneIdx;
     return `
-      <section class="pane ${animClass} ${isFocused ? 'focused-pane' : ''}" data-pane-idx="${idx}" data-note-num="${note.number}" style="left:${idx * 38}px;z-index:${50 + idx};">
+      <section class="pane ${animClass} ${isFocused ? 'focused-pane' : ''}" data-pane-idx="${idx}" data-note-num="${note.number}" style="left:${idx * 44}px;z-index:${50 + idx};">
         <div class="pane-spine" data-focus-pane="${idx}" title="悬停抽看 · ←/→ 漫游 · 右拖关闭">
           <span class="pane-spine-num">${note.number}</span>
           <span class="pane-spine-title">${escapeHtml(info.displayTitle)}</span>

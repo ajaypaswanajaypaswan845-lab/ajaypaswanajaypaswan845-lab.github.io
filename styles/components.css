@@ -539,3 +539,106 @@ body.reading-sanctuary .pane-head:hover .pane-head-actions {
 .trail-node:hover { color: var(--ink); background: var(--bg-hover-plate); }
 .trail-node.active { color: var(--ink); font-weight: 500; }
 .trail-arrow { opacity: 0.45; }
+
+/* ============================================
+   V10 SWISS GRID TYPOGRAPHY — 3-LINE SPINE ALIGNMENT, GOLDEN MEASURE & SAFE BOUNDARIES
+   ============================================ */
+
+/* Golden Measure & 24px Baseline Lock inside Reading Panes */
+.pane-scroll {
+  padding: calc(var(--unit) * 1.5) calc(var(--unit) * 1.75) calc(var(--unit) * 5.5); /* 132px bottom Dock safe zone */
+}
+.pane-scroll .pane-title,
+.pane-scroll .pane-meta,
+.pane-scroll .md,
+.pane-scroll .pane-section {
+  max-width: 36em;
+}
+.pane-title {
+  line-height: calc(var(--unit) * 1.25);
+  hanging-punctuation: first allow-end;
+}
+.md p {
+  line-height: var(--unit);
+  margin: 0 0 var(--unit);
+  hanging-punctuation: first allow-end;
+}
+.md blockquote {
+  margin: var(--unit) 0 var(--unit) -16px;
+  padding: 0 0 0 14.5px;
+  line-height: var(--unit);
+  hanging-punctuation: first allow-end;
+}
+.md h1, .md h2, .md h3 {
+  margin: calc(var(--unit) * 1.5) 0 calc(var(--unit) * 0.5);
+  line-height: calc(var(--unit) * 1.25);
+}
+.md ul, .md ol {
+  margin: 0 0 var(--unit);
+  line-height: var(--unit);
+}
+
+/* Tabular Numbers Everywhere */
+.pane-head,
+.pane-meta,
+.pane-spine-num,
+.append-ts,
+.append-span,
+.path-trail,
+.vernier-label {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 4. Three-Line Horizontal Spine Alignment (Fixed 44px Modulus) */
+.pane-spine {
+  position: relative;
+  width: var(--spine-w);
+  padding: 0;
+  display: block;
+}
+.pane-spine-num {
+  position: absolute;
+  top: 20px;
+  left: 0;
+  right: 0;
+  height: 20px;
+  line-height: 20px;
+  text-align: center;
+}
+.pane-spine-title {
+  position: absolute;
+  top: 56px;
+  bottom: 48px;
+  left: 50%;
+  transform: translateX(-50%);
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  max-height: none;
+  line-height: 1;
+}
+.spine-dot {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.pane.focused-pane .spine-dot {
+  transform: translateX(-50%) scale(1.15);
+}
+
+@media (max-width: 720px) {
+  .pane-spine { width: 32px; }
+  .pane-scroll { padding: var(--unit) 20px calc(var(--unit) * 5.5); }
+}
+
+/* 5. Vernier Rail Safe Boundary (Hide when side margin < 140px to never invade main column) */
+.vernier-label {
+  right: 44px;
+  max-width: 196px;
+}
+@media (max-width: 980px) {
+  .vernier-rail,
+  .vernier-label {
+    display: none !important;
+  }
+}

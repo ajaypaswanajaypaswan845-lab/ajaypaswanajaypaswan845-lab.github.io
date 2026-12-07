@@ -1,5 +1,8 @@
-/* Design Tokens — Optical Monochrome, Circadian Paper Tone, Frequency-Aware Timing & Reduced Motion */
+/* Design Tokens — Swiss 24px Modular Grid, Optical Monochrome, Circadian Paper Tone & Reduced Motion */
 :root {
+  --unit: 24px;
+  --spine-w: 44px;
+  --measure: 624px; /* 576px inner text column = ~36em (30-36 CJK chars) */
   --bg: #FAF9F7;
   --bg-surface: #FFFFFF;
   --bg-hover-plate: rgba(0, 0, 0, 0.032);
@@ -29,20 +32,18 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.85);
   --occlusion-rgb: 0, 0, 0;
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
-  --font-serif: "Newsreader", "Noto Serif SC", Georgia, serif;
+  --font-serif: "Newsreader", "Songti SC", "STSong", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --measure: 620px;
   --spring-css: cubic-bezier(0.19, 1, 0.22, 1);
   --dur-enter: 300ms;
   --dur-exit: 200ms;
 }
 
-/* Subtle 2-3% Circadian Paper Color Temperature Drift (Light Mode Only) */
+/* Circadian Paper Color Temperature Drift (2-3% subtle shift in Light Mode) */
 [data-theme="light"][data-daypart="morning"] { --bg: #F8F9FA; }
 [data-theme="light"][data-daypart="day"]     { --bg: #FAF9F7; }
 [data-theme="light"][data-daypart="evening"] { --bg: #FBF8F3; }
 
-/* Frequency-aware rapid cadence compression (Emil Kowalski) */
 html.fast-cadence {
   --dur-enter: 120ms;
   --dur-exit: 90ms;
@@ -77,7 +78,6 @@ html.fast-cadence {
   --occlusion-rgb: 0, 0, 0;
 }
 
-/* Native View Transition Circular Theme Reveal */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -99,8 +99,8 @@ body {
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 14.5px;
-  line-height: 1.78;
-  letter-spacing: -0.008em;
+  line-height: var(--unit); /* Locked 1x dot-grid baseline */
+  letter-spacing: -0.006em;
   min-height: 100vh;
   transition: background-color 0.35s var(--spring-css), color 0.35s var(--spring-css);
   overflow-x: hidden;
@@ -108,7 +108,6 @@ body {
 
 ::selection { background: var(--ink); color: var(--bg); }
 
-/* Craftsmanship baseline: Respect prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after {
