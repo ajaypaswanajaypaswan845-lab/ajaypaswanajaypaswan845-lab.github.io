@@ -1,0 +1,2453 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ajaypaswanajaypaswan845-lab · 思考切片与日常沉淀</title>
+  <meta name="description" content="以日常沉淀为主的个人思考空间，由 GitHub Issues 实时驱动。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F9F8F4;
+      --bg-elevated: #FFFFFF;
+      --bg-subtle: #F1EFE9;
+      --ink: #191917;
+      --ink-soft: #4A4842;
+      --ink-muted: #848076;
+      --line: rgba(25, 25, 23, 0.09);
+      --line-strong: rgba(25, 25, 23, 0.18);
+      --accent: #C84B31;
+      --accent-soft: rgba(200, 75, 49, 0.10);
+      --mark-bg: rgba(200, 75, 49, 0.16);
+      --quote-bg: rgba(25, 25, 23, 0.025);
+      --shadow-float: 0 18px 50px -16px rgba(25, 25, 23, 0.14), 0 2px 10px -2px rgba(25, 25, 23, 0.05);
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-serif: "Noto Serif SC", "Songti SC", Georgia, serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --measure: 680px;
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #121210;
+      --bg-elevated: #1A1A17;
+      --bg-subtle: #1F1E1B;
+      --ink: #ECEAE3;
+      --ink-soft: #B9B5AA;
+      --ink-muted: #7C786F;
+      --line: rgba(236, 234, 227, 0.09);
+      --line-strong: rgba(236, 234, 227, 0.18);
+      --accent: #E26D53;
+      --accent-soft: rgba(226, 109, 83, 0.14);
+      --mark-bg: rgba(226, 109, 83, 0.25);
+      --quote-bg: rgba(236, 234, 227, 0.03);
+      --shadow-float: 0 22px 60px -14px rgba(0, 0, 0, 0.65);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 15.5px;
+      line-height: 1.8;
+      transition: background 0.3s var(--ease), color 0.3s var(--ease);
+      min-height: 100vh;
+    }
+
+    ::selection {
+      background: var(--accent-soft);
+      color: var(--ink);
+    }
+
+    /* Layout Shell */
+    .shell {
+      max-width: var(--measure);
+      margin: 0 auto;
+      padding: 56px 24px 120px;
+      transition: transform 0.35s var(--ease), margin 0.35s var(--ease);
+    }
+
+    body.composer-open .shell {
+      margin-left: max(24px, calc(50% - var(--measure) / 2 - 220px));
+    }
+
+    @media (max-width: 1120px) {
+      body.composer-open .shell {
+        margin: 0 auto;
+      }
+    }
+
+    /* Header & Now Bar */
+    .masthead {
+      padding-bottom: 28px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 28px;
+    }
+
+    .masthead-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .identity {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+      box-shadow: 0 0 0 0 var(--accent-soft);
+      animation: pulse 2.8s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 var(--accent-soft); }
+      70% { box-shadow: 0 0 0 7px rgba(200, 75, 49, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(200, 75, 49, 0); }
+    }
+
+    .site-name {
+      font-family: var(--font-serif);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      text-decoration: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: all 0.2s var(--ease);
+    }
+
+    .icon-btn:hover {
+      color: var(--ink);
+      background: var(--bg-subtle);
+    }
+
+    .icon-btn.primary {
+      background: var(--ink);
+      color: var(--bg);
+      padding: 0 13px;
+      font-weight: 500;
+    }
+
+    .icon-btn.primary:hover {
+      opacity: 0.88;
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    .icon-btn.accent-pill {
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-color: transparent;
+      font-weight: 500;
+    }
+
+    .now-row {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--ink-soft);
+      line-height: 1.65;
+    }
+
+    .now-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+    }
+
+    .now-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .now-edit-btn {
+      display: none;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: var(--font-sans);
+    }
+
+    body.writer-mode .now-edit-btn {
+      display: inline-block;
+    }
+
+    .now-edit-btn:hover {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* Search & Filter Rail */
+    .control-rail {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 32px;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 72px 0 36px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg-elevated);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+    }
+
+    .search-input::placeholder {
+      color: var(--ink-muted);
+    }
+
+    .search-input:focus {
+      border-color: var(--line-strong);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      color: var(--ink-muted);
+      pointer-events: none;
+      display: flex;
+    }
+
+    .search-hint {
+      position: absolute;
+      right: 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      background: var(--bg-subtle);
+      padding: 2px 6px;
+      border-radius: 5px;
+      pointer-events: none;
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 10px;
+      background: var(--bg-subtle);
+      border: none;
+      color: var(--ink-soft);
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      display: none;
+    }
+
+    .tag-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .tags-list {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tag-pill {
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink-soft);
+      cursor: pointer;
+      transition: all 0.18s var(--ease);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .tag-pill:hover {
+      border-color: var(--line-strong);
+      color: var(--ink);
+    }
+
+    .tag-pill.active {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
+
+    .tag-count {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      opacity: 0.65;
+    }
+
+    .synthesis-actions {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--ink-soft);
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+
+    .synthesis-actions.visible {
+      display: flex;
+    }
+
+    .synthesis-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    /* Featured Strip */
+    .featured-section {
+      margin-bottom: 36px;
+    }
+
+    .section-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .featured-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .featured-card {
+      padding: 16px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--bg-elevated);
+      cursor: pointer;
+      transition: all 0.22s var(--ease);
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .featured-card:hover {
+      border-color: var(--line-strong);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-float);
+    }
+
+    .featured-title {
+      font-family: var(--font-serif);
+      font-size: 15.5px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    .featured-excerpt {
+      font-size: 13px;
+      color: var(--ink-muted);
+      line-height: 1.55;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .featured-meta {
+      margin-top: auto;
+      padding-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Note Stream & 3 Morphologies */
+    .stream {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .note-item {
+      padding: 26px 0;
+      border-bottom: 1px solid var(--line);
+      position: relative;
+      transition: opacity 0.25s var(--ease);
+    }
+
+    .note-item:first-child {
+      padding-top: 4px;
+    }
+
+    .note-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .note-meta-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .note-type-badge {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 4px;
+      background: var(--bg-subtle);
+      color: var(--ink-muted);
+    }
+
+    .note-type-badge.featured {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .note-actions-inline {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      opacity: 0;
+      transition: opacity 0.18s var(--ease);
+    }
+
+    .note-item:hover .note-actions-inline,
+    .note-item:focus-within .note-actions-inline {
+      opacity: 1;
+    }
+
+    @media (hover: none) {
+      .note-actions-inline { opacity: 1; }
+    }
+
+    .mini-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 11.5px;
+      font-family: var(--font-sans);
+      padding: 3px 7px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .mini-btn:hover {
+      background: var(--bg-subtle);
+      color: var(--ink);
+    }
+
+    .mini-btn.writer-only {
+      display: none;
+    }
+
+    body.writer-mode .mini-btn.writer-only {
+      display: inline-block;
+    }
+
+    /* Morphology 1: Short Spark */
+    .note-spark-body {
+      font-size: 16px;
+      line-height: 1.82;
+      color: var(--ink);
+    }
+
+    /* Morphology 2: Quote & Commentary */
+    .note-quote-block {
+      margin: 6px 0 12px;
+      padding: 10px 16px;
+      border-left: 2px solid var(--line-strong);
+      background: var(--quote-bg);
+      color: var(--ink-soft);
+      font-family: var(--font-serif);
+      font-size: 14.5px;
+      line-height: 1.75;
+      border-radius: 0 8px 8px 0;
+    }
+
+    /* Morphology 3: Long Essay / Log */
+    .note-essay-title {
+      font-family: var(--font-serif);
+      font-size: 21px;
+      font-weight: 700;
+      line-height: 1.4;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      margin: 0 0 10px;
+      cursor: pointer;
+      transition: color 0.18s;
+    }
+
+    .note-essay-title:hover {
+      color: var(--accent);
+    }
+
+    .note-essay-lead {
+      font-size: 15px;
+      color: var(--ink-soft);
+      line-height: 1.78;
+      cursor: pointer;
+    }
+
+    .note-thumb {
+      margin-top: 12px;
+      max-height: 260px;
+      width: auto;
+      max-width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      display: block;
+      cursor: pointer;
+    }
+
+    .note-footer {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .note-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .inline-tag {
+      font-size: 12px;
+      color: var(--ink-muted);
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      font-family: var(--font-mono);
+    }
+
+    .inline-tag:hover {
+      color: var(--accent);
+    }
+
+    .note-readmore {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 2px 0;
+      font-family: var(--font-sans);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .note-readmore:hover {
+      color: var(--accent);
+    }
+
+    .append-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      border: none;
+    }
+
+    mark.hit {
+      background: var(--mark-bg);
+      color: var(--ink);
+      padding: 1px 3px;
+      border-radius: 3px;
+    }
+
+    .hit-snippet {
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      font-size: 13.5px;
+      color: var(--ink-soft);
+      line-height: 1.65;
+    }
+
+    /* Markdown Prose Rendering */
+    .md-content p { margin: 0 0 1em; }
+    .md-content p:last-child { margin-bottom: 0; }
+    .md-content h1, .md-content h2, .md-content h3 {
+      font-family: var(--font-serif);
+      color: var(--ink);
+      line-height: 1.4;
+      margin: 1.5em 0 0.6em;
+    }
+    .md-content h1 { font-size: 22px; }
+    .md-content h2 { font-size: 18.5px; }
+    .md-content h3 { font-size: 16.5px; }
+    .md-content blockquote {
+      margin: 1em 0;
+      padding: 10px 16px;
+      border-left: 2px solid var(--line-strong);
+      background: var(--quote-bg);
+      color: var(--ink-soft);
+      font-family: var(--font-serif);
+      border-radius: 0 8px 8px 0;
+    }
+    .md-content ul, .md-content ol {
+      margin: 0.6em 0 1em;
+      padding-left: 1.4em;
+    }
+    .md-content li { margin-bottom: 0.35em; }
+    .md-content code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: var(--bg-subtle);
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+    .md-content pre {
+      background: var(--bg-subtle);
+      border: 1px solid var(--line);
+      padding: 14px 16px;
+      border-radius: 10px;
+      overflow-x: auto;
+      margin: 1em 0;
+    }
+    .md-content pre code {
+      background: none;
+      padding: 0;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+    .md-content a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .md-content img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      margin: 12px 0;
+      display: block;
+    }
+    .md-content hr {
+      border: none;
+      border-top: 1px solid var(--line);
+      margin: 1.6em 0;
+    }
+
+    /* Expanded Reader Overlay (In-place Deep Read + Quiet Margin Ticks + 追记) */
+    .reader-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(18, 18, 16, 0.32);
+      backdrop-filter: blur(4px);
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s var(--ease);
+    }
+
+    .reader-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .reader-sheet {
+      position: fixed;
+      inset: 24px 0 0 0;
+      max-width: 760px;
+      margin: 0 auto;
+      background: var(--bg);
+      border-radius: 18px 18px 0 0;
+      border: 1px solid var(--line);
+      border-bottom: none;
+      box-shadow: var(--shadow-float);
+      z-index: 50;
+      transform: translateY(104%);
+      transition: transform 0.35s var(--ease);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .reader-sheet.open {
+      transform: translateY(0);
+    }
+
+    .reader-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--line);
+      background: var(--bg);
+      flex-shrink: 0;
+    }
+
+    .reader-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 36px 36px 80px;
+      position: relative;
+    }
+
+    @media (max-width: 640px) {
+      .reader-sheet { inset: 12px 0 0 0; border-radius: 14px 14px 0 0; }
+      .reader-scroll { padding: 24px 20px 64px; }
+    }
+
+    .reader-inner {
+      max-width: 62ch;
+      margin: 0 auto;
+    }
+
+    .reader-title {
+      font-family: var(--font-serif);
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1.38;
+      margin: 0 0 12px;
+      letter-spacing: -0.02em;
+    }
+
+    .reader-meta {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-bottom: 28px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Quiet Margin Skeleton (TOC Ticks) */
+    .margin-ticks {
+      position: fixed;
+      right: max(16px, calc(50% - 370px));
+      top: 120px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      z-index: 55;
+      pointer-events: auto;
+    }
+
+    @media (max-width: 820px) {
+      .margin-ticks { display: none; }
+    }
+
+    .tick-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 2px 0;
+      color: var(--ink-muted);
+    }
+
+    .tick-label {
+      font-size: 11.5px;
+      max-width: 140px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0;
+      transform: translateX(6px);
+      transition: all 0.2s var(--ease);
+      background: var(--bg-elevated);
+      padding: 2px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--line);
+      color: var(--ink-soft);
+    }
+
+    .margin-ticks:hover .tick-label {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .tick-line {
+      width: 14px;
+      height: 2px;
+      background: var(--line-strong);
+      border-radius: 2px;
+      transition: all 0.2s;
+    }
+
+    .tick-item:hover .tick-line {
+      width: 22px;
+      background: var(--accent);
+    }
+
+    /* Living Append / 追记 Timeline */
+    .appends-section {
+      margin-top: 44px;
+      padding-top: 28px;
+      border-top: 1px solid var(--line);
+    }
+
+    .append-item {
+      position: relative;
+      padding-left: 18px;
+      margin-bottom: 20px;
+      border-left: 2px solid var(--accent-soft);
+    }
+
+    .append-time {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .append-composer {
+      margin-top: 18px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    body.writer-mode .append-composer {
+      display: flex;
+    }
+
+    .append-textarea {
+      width: 100%;
+      min-height: 76px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg-elevated);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.65;
+      resize: vertical;
+      outline: none;
+    }
+
+    .append-textarea:focus {
+      border-color: var(--line-strong);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    /* Side-by-side Non-blocking Composer Drawer */
+    .composer-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(460px, 100vw);
+      background: var(--bg-elevated);
+      border-left: 1px solid var(--line);
+      box-shadow: var(--shadow-float);
+      z-index: 60;
+      transform: translateX(102%);
+      transition: transform 0.34s var(--ease);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .composer-drawer.open {
+      transform: translateX(0);
+    }
+
+    .composer-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+
+    .composer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .composer-title-input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 600;
+      outline: none;
+      padding: 4px 0;
+    }
+
+    .composer-title-input::placeholder {
+      color: var(--ink-muted);
+      font-weight: 400;
+    }
+
+    .composer-textarea {
+      flex: 1;
+      min-height: 260px;
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.8;
+      outline: none;
+      resize: none;
+    }
+
+    .composer-textarea::placeholder {
+      color: var(--ink-muted);
+    }
+
+    .composer-meta-row {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    .composer-tags-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    .composer-options {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+    }
+
+    .toggle-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .composer-foot {
+      padding: 14px 20px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg);
+    }
+
+    .draft-indicator {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    /* Synthesis Monograph View */
+    .monograph-banner {
+      padding: 18px 20px;
+      border-radius: 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--line);
+      margin-bottom: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .monograph-entry {
+      padding: 20px 0;
+      border-bottom: 1px dashed var(--line);
+    }
+
+    /* Modal (Token / Now Status Edit) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(18, 18, 16, 0.42);
+      backdrop-filter: blur(4px);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(440px, 100%);
+      background: var(--bg-elevated);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: var(--shadow-float);
+    }
+
+    .modal-title {
+      font-family: var(--font-serif);
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0 0 8px;
+    }
+
+    .modal-desc {
+      font-size: 13.5px;
+      color: var(--ink-soft);
+      line-height: 1.65;
+      margin: 0 0 16px;
+    }
+
+    .modal-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      outline: none;
+      margin-bottom: 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Footer */
+    .site-footer {
+      margin-top: 64px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .secret-dot {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      cursor: pointer;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: all 0.2s;
+    }
+
+    .secret-dot:hover {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 26px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--ink);
+      color: var(--bg);
+      font-size: 13px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.28s var(--ease);
+      z-index: 100;
+      box-shadow: var(--shadow-float);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 64px 20px;
+      color: var(--ink-muted);
+      font-size: 14px;
+    }
+
+    .loading-pulse {
+      padding: 48px 0;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="masthead">
+      <div class="masthead-top">
+        <div class="identity">
+          <span class="pulse-dot" title="实时连接 GitHub Issues"></span>
+          <button class="site-name" id="siteTitleBtn" title="回到全部笔记">ajaypaswanajaypaswan845-lab</button>
+        </div>
+        <div class="top-actions">
+          <button class="icon-btn" id="randomNoteBtn" title="翻一条旧念头">随机翻阅</button>
+          <button class="icon-btn" id="themeToggleBtn" title="切换深浅色">暗色</button>
+          <button class="icon-btn primary" id="openComposerBtn" style="display:none;" title="快捷键 N">＋ 写一条</button>
+        </div>
+      </div>
+      <div class="now-row">
+        <span class="now-label">NOW</span>
+        <span class="now-text" id="nowStatusText">正在用这个页面做日常思考沉淀，顺便等几个同频的人。</span>
+        <button class="now-edit-btn" id="editNowBtn">改状态</button>
+      </div>
+    </header>
+
+    <section class="control-rail">
+      <div class="search-box">
+        <span class="search-icon" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </span>
+        <input type="text" class="search-input" id="searchInput" placeholder="敲词原地筛选，高亮命中句…" autocomplete="off" />
+        <span class="search-hint" id="searchHint">/</span>
+        <button class="search-clear" id="searchClearBtn">清除</button>
+      </div>
+
+      <div class="tag-bar">
+        <div class="tags-list" id="tagsList"></div>
+      </div>
+
+      <div class="synthesis-actions" id="synthesisBar">
+        <span id="synthesisSummary">当前筛选</span>
+        <div class="synthesis-btns">
+          <button class="icon-btn accent-pill" id="toggleMonographBtn">合集通读</button>
+          <button class="icon-btn" id="copyBundleBtn">复制全部 Markdown</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="featured-section" id="featuredSection" style="display:none;">
+      <div class="section-eyebrow">
+        <span>精选脉络 · FEATURED</span>
+        <span id="featuredCount"></span>
+      </div>
+      <div class="featured-grid" id="featuredGrid"></div>
+    </section>
+
+    <main id="mainFeed">
+      <div class="loading-pulse">正在同步实时笔记…</div>
+    </main>
+
+    <footer class="site-footer">
+      <span id="syncMeta">由 GitHub Issues 实时驱动</span>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a id="repoLink" href="https://github.com/ajaypaswanajaypaswan845-lab/ajaypaswanajaypaswan845-lab.github.io" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;">GitHub</a>
+        <button class="secret-dot" id="writerUnlockBtn" title="作者直写入口 (Shift+W)">·</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Deep Reader Sheet -->
+  <div class="reader-backdrop" id="readerBackdrop"></div>
+  <aside class="reader-sheet" id="readerSheet" aria-hidden="true">
+    <div class="reader-topbar">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button class="icon-btn" id="closeReaderBtn">← 返回</button>
+        <span id="readerDateTop" style="font-family:var(--font-mono);font-size:11.5px;color:var(--ink-muted);"></span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button class="icon-btn" id="readerCopyLinkBtn">复制链接</button>
+        <button class="icon-btn" id="readerCopyMdBtn">复制 MD</button>
+        <button class="icon-btn accent-pill" id="readerEditBtn" style="display:none;">编辑</button>
+        <button class="icon-btn" id="readerArchiveBtn" style="display:none;color:var(--accent);">归档</button>
+      </div>
+    </div>
+    <div class="reader-scroll" id="readerScroll">
+      <div class="reader-inner">
+        <h1 class="reader-title" id="readerTitle"></h1>
+        <div class="reader-meta" id="readerMeta"></div>
+        <article class="md-content" id="readerBody"></article>
+
+        <section class="appends-section" id="appendsSection">
+          <div class="section-eyebrow">
+            <span>追记与演进 · APPENDS</span>
+            <span id="appendCountLabel">0</span>
+          </div>
+          <div id="appendsList"></div>
+          <div class="append-composer">
+            <textarea class="append-textarea" id="appendInput" placeholder="补一条追记或新思考…（Cmd+Enter 立即同步）"></textarea>
+            <div style="display:flex;justify-content:flex-end;">
+              <button class="icon-btn primary" id="submitAppendBtn">追加一条</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </aside>
+  <nav class="margin-ticks" id="marginTicks" aria-label="文章骨架"></nav>
+
+  <!-- Non-blocking Side Composer -->
+  <aside class="composer-drawer" id="composerDrawer" aria-hidden="true">
+    <div class="composer-head">
+      <span id="composerModeLabel">写一条新笔记</span>
+      <button class="icon-btn" id="closeComposerBtn">收起</button>
+    </div>
+    <div class="composer-body">
+      <input type="text" class="composer-title-input" id="composerTitle" placeholder="标题（可留空，直接写短念头）" />
+      <textarea class="composer-textarea" id="composerContent" placeholder="直接写下你的想法…&#10;&#10;· 支持 Markdown、> 摘录引用、代码块&#10;· 可直接粘贴或拖入图片&#10;· 边写边滚动左侧旧笔记对照"></textarea>
+      <div class="composer-meta-row">
+        <input type="text" class="composer-tags-input" id="composerTags" placeholder="标签，用逗号或空格分隔（如：thinking, log, quote）" />
+        <div class="composer-options">
+          <label class="toggle-check">
+            <input type="checkbox" id="composerFeatured" />
+            <span>置顶到精选脉络</span>
+          </label>
+          <label class="icon-btn" style="cursor:pointer;">
+            <span>插入图片</span>
+            <input type="file" id="imageFileInput" accept="image/*" style="display:none;" />
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="composer-foot">
+      <span class="draft-indicator" id="draftStatus">草稿已本地保护</span>
+      <button class="icon-btn primary" id="publishNoteBtn">发布 · ⌘↵</button>
+    </div>
+  </aside>
+
+  <!-- Writer Auth Modal -->
+  <div class="modal-overlay" id="authModal">
+    <div class="modal-card">
+      <h2 class="modal-title">解锁作者直写模式</h2>
+      <p class="modal-desc">粘贴你的 GitHub Personal Access Token（仅保存在当前浏览器的本地存储中，不会上传到任何第三方服务器）。解锁后可直接在网页写笔记、改错字、传图和补追记。</p>
+      <input type="password" class="modal-input" id="tokenInput" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" autocomplete="off" />
+      <div class="modal-actions">
+        <button class="icon-btn" id="clearTokenBtn" style="margin-right:auto;display:none;color:var(--accent);">退出写作模式</button>
+        <button class="icon-btn" id="cancelAuthBtn">取消</button>
+        <button class="icon-btn primary" id="saveTokenBtn">验证并解锁</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Now Status Modal -->
+  <div class="modal-overlay" id="nowModal">
+    <div class="modal-card">
+      <h2 class="modal-title">更新「当下状态」</h2>
+      <p class="modal-desc">一句话告诉自己和来访的同频者：你最近在琢磨什么、正在做什么。</p>
+      <input type="text" class="modal-input" id="nowInput" style="font-family:var(--font-sans);" placeholder="例如：正在死磕一个想法，顺便记录日常拆解。" />
+      <div class="modal-actions">
+        <button class="icon-btn" id="cancelNowBtn">取消</button>
+        <button class="icon-btn primary" id="saveNowBtn">保存上线</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const CONFIG = {
+        owner: 'ajaypaswanajaypaswan845-lab',
+        repo: 'ajaypaswanajaypaswan845-lab.github.io',
+        titlelessMarker: '·'
+      };
+
+      const FALLBACK_NOTES = [
+        {
+          number: 1,
+          title: '为什么我建了这个极简思考空间',
+          body: '大多数笔记工具最后都变成了“只进不出的档案馆”，而传统博客又太端着，导致 90% 的真实想法死在草稿箱里。\n\n## 这个页面的三个原则\n\n- **零起手阻力**：有标题就是长文，没标题就是随手一条短判断。\n- **允许想法活着生长**：不追求一次写完美，过两周有新认知，直接在底部补一条「追记」。\n- **日常沉淀，顺便吸引同频的人**：把真实的思考切片摊开，比任何简历都有说服力。\n\n## 怎么开始写？\n\n点击页脚最右下角的隐秘圆点 `·`（或按 `Shift + W`），填入一次你自己的 GitHub Token，就会解锁侧边直写、原地编辑和图片粘贴功能。',
+          labels: [{ name: 'featured' }, { name: 'thinking' }],
+          created_at: '2026-12-08T05:30:00Z',
+          updated_at: '2026-12-08T05:30:00Z',
+          comments: 1,
+          _fallbackComments: [
+            {
+              id: 101,
+              body: '追记：刚才试了一下把相关标签的碎片一键拼成「合集通读」，跨时间回看自己的想法突然变得很连贯。',
+              created_at: '2026-12-08T05:40:00Z'
+            }
+          ]
+        },
+        {
+          number: 2,
+          title: '·',
+          body: '> 真正稀缺的不是信息，而是一个活生生的大脑在具体问题面前怎么下判断。\n\n在 AI 两秒就能吐出工整总结的时代，公开笔记唯一不可替代的价值，是带着现场感的踩坑过程、经过过滤的审美，以及敢下结论的锐度。',
+          labels: [{ name: 'quote' }, { name: 'thinking' }],
+          created_at: '2026-12-08T05:15:00Z',
+          updated_at: '2026-12-08T05:15:00Z',
+          comments: 0
+        },
+        {
+          number: 3,
+          title: '·',
+          body: '今天最大的体会：好工具不应该逼你先想清楚分类和标题，应该让你在灵感还滚烫的那十秒里先落下来，结构是回头整理时自然浮现的。',
+          labels: [{ name: 'log' }],
+          created_at: '2026-12-08T04:50:00Z',
+          updated_at: '2026-12-08T04:50:00Z',
+          comments: 0
+        }
+      ];
+
+      const state = {
+        notes: [],
+        commentsCache: {},
+        activeTag: null,
+        searchQuery: '',
+        monographMode: false,
+        currentNote: null,
+        editingNoteNumber: null,
+        token: '',
+        isOfflineFallback: false
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      // Safe localStorage helpers
+      function storageGet(k, fallback = '') {
+        try { return localStorage.getItem(k) ?? fallback; } catch { return fallback; }
+      }
+      function storageSet(k, v) {
+        try { localStorage.setItem(k, v); } catch {}
+      }
+      function storageRemove(k) {
+        try { localStorage.removeItem(k); } catch {}
+      }
+
+      // Toast
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+      }
+
+      // Clipboard helper
+      async function copyText(text, label = '已复制') {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            showToast(label);
+            return;
+          }
+        } catch {}
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(label);
+        } catch {
+          showToast('复制失败，请手动复制');
+        }
+        document.body.removeChild(ta);
+      }
+
+      // Theme
+      function initTheme() {
+        const saved = storageGet('notes_theme');
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = saved || (prefersDark ? 'dark' : 'light');
+        applyTheme(theme);
+      }
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        $('themeToggleBtn').textContent = theme === 'dark' ? '浅色' : '暗色';
+        storageSet('notes_theme', theme);
+      }
+
+      // Date formatting
+      function formatDate(iso) {
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return '';
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        const h = String(d.getHours()).padStart(2, '0');
+        const min = String(d.getMinutes()).padStart(2, '0');
+        return `${y}.${m}.${day} ${h}:${min}`;
+      }
+
+      function formatShortDate(iso) {
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return '';
+        const now = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return y === now.getFullYear() ? `${m}.${day}` : `${y}.${m}.${day}`;
+      }
+
+      // Safe HTML escaping & clean Markdown parser
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderMarkdown(md) {
+        if (!md) return '';
+        const codeBlocks = [];
+        let text = md.replace(/\r\n/g, '\n');
+
+        // Extract fenced code blocks
+        text = text.replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) => {
+          const idx = codeBlocks.length;
+          codeBlocks.push(`<pre><code>${escapeHtml(code.trimEnd())}</code></pre>`);
+          return `@@CODEBLOCK_${idx}@@`;
+        });
+
+        const lines = text.split('\n');
+        let html = [];
+        let inUl = false;
+        let inOl = false;
+        let inQuote = false;
+        let quoteBuf = [];
+        let headingIdx = 0;
+
+        function flushLists() {
+          if (inUl) { html.push('</ul>'); inUl = false; }
+          if (inOl) { html.push('</ol>'); inOl = false; }
+        }
+        function flushQuote() {
+          if (inQuote) {
+            html.push(`<blockquote>${quoteBuf.map(inlineFormat).join('<br />')}</blockquote>`);
+            quoteBuf = [];
+            inQuote = false;
+          }
+        }
+
+        function inlineFormat(s) {
+          let out = escapeHtml(s);
+          // Images
+          out = out.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, '<img src="$2" alt="$1" loading="lazy" />');
+          // Links
+          out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+          // Inline code
+          out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
+          // Bold & Italic
+          out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+          out = out.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+          out = out.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+          return out;
+        }
+
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i];
+          const trimmed = line.trim();
+
+          if (!trimmed) {
+            flushLists();
+            flushQuote();
+            continue;
+          }
+
+          if (/^@@CODEBLOCK_(\d+)@@$/.test(trimmed)) {
+            flushLists();
+            flushQuote();
+            const idx = Number(trimmed.match(/^@@CODEBLOCK_(\d+)@@$/)[1]);
+            html.push(codeBlocks[idx]);
+            continue;
+          }
+
+          if (/^---+$/.test(trimmed)) {
+            flushLists();
+            flushQuote();
+            html.push('<hr />');
+            continue;
+          }
+
+          const hMatch = trimmed.match(/^(#{1,3})\s+(.+)$/);
+          if (hMatch) {
+            flushLists();
+            flushQuote();
+            const level = hMatch[1].length;
+            const hid = `sec-h-${headingIdx++}`;
+            html.push(`<h${level} id="${hid}">${inlineFormat(hMatch[2])}</h${level}>`);
+            continue;
+          }
+
+          const qMatch = trimmed.match(/^>\s?(.*)$/);
+          if (qMatch) {
+            flushLists();
+            inQuote = true;
+            quoteBuf.push(qMatch[1]);
+            continue;
+          } else {
+            flushQuote();
+          }
+
+          const ulMatch = trimmed.match(/^[-*]\s+(.+)$/);
+          if (ulMatch) {
+            if (inOl) { html.push('</ol>'); inOl = false; }
+            if (!inUl) { html.push('<ul>'); inUl = true; }
+            html.push(`<li>${inlineFormat(ulMatch[1])}</li>`);
+            continue;
+          }
+
+          const olMatch = trimmed.match(/^\d+\.\s+(.+)$/);
+          if (olMatch) {
+            if (inUl) { html.push('</ul>'); inUl = false; }
+            if (!inOl) { html.push('<ol>'); inOl = true; }
+            html.push(`<li>${inlineFormat(olMatch[1])}</li>`);
+            continue;
+          }
+
+          flushLists();
+          html.push(`<p>${inlineFormat(trimmed)}</p>`);
+        }
+
+        flushLists();
+        flushQuote();
+        return html.join('\n');
+      }
+
+      // Detect note morphology automatically
+      function analyzeNote(note) {
+        const body = (note.body || '').trim();
+        const rawTitle = (note.title || '').trim();
+        const isTitleless = !rawTitle || rawTitle === CONFIG.titlelessMarker;
+        const hasQuote = /^>\s/m.test(body);
+        const imgMatch = body.match(/!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/);
+        const firstImage = imgMatch ? imgMatch[1] : null;
+        const plain = body
+          .replace(/```[\s\S]*?```/g, '')
+          .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
+          .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+          .replace(/[#>*`~_-]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+        let type = 'spark';
+        if (!isTitleless || plain.length > 220 || /^#{1,3}\s/m.test(body)) {
+          type = 'essay';
+        } else if (hasQuote) {
+          type = 'quote';
+        }
+
+        const labels = (note.labels || []).map((l) => (typeof l === 'string' ? l : l.name));
+        const isFeatured = labels.includes('featured');
+        return { isTitleless, type, plain, firstImage, labels, isFeatured };
+      }
+
+      // GitHub API Helpers
+      async function ghFetch(path, options = {}) {
+        const headers = {
+          'Accept': 'application/vnd.github+json',
+          ...(options.headers || {})
+        };
+        if (state.token) {
+          headers['Authorization'] = `Bearer ${state.token}`;
+        }
+        const res = await fetch(`https://api.github.com${path}`, {
+          ...options,
+          headers
+        });
+        if (!res.ok) {
+          const errText = await res.text().catch(() => '');
+          throw new Error(`GitHub API ${res.status}: ${errText.slice(0, 120)}`);
+        }
+        return res.json();
+      }
+
+      async function loadData() {
+        try {
+          const [repoInfo, issues] = await Promise.all([
+            ghFetch(`/repos/${CONFIG.owner}/${CONFIG.repo}`),
+            ghFetch(`/repos/${CONFIG.owner}/${CONFIG.repo}/issues?state=open&per_page=100&sort=created&direction=desc`)
+          ]);
+          if (repoInfo && repoInfo.description) {
+            $('nowStatusText').textContent = repoInfo.description;
+          }
+          state.notes = issues.filter((it) => !it.pull_request);
+          state.isOfflineFallback = false;
+          $('syncMeta').textContent = `已实时同步 · 共 ${state.notes.length} 条笔记`;
+        } catch (err) {
+          state.notes = FALLBACK_NOTES;
+          state.isOfflineFallback = true;
+          $('syncMeta').textContent = '预览模式（实时数据将于上线后自动同步）';
+        }
+        renderAll();
+        handleHashDeepLink();
+      }
+
+      // Filtering & Highlighting
+      function getFilteredNotes() {
+        const q = state.searchQuery.trim().toLowerCase();
+        return state.notes.filter((note) => {
+          const info = analyzeNote(note);
+          if (state.activeTag && !info.labels.includes(state.activeTag)) return false;
+          if (!q) return true;
+          const hay = `${note.title || ''} ${note.body || ''} ${info.labels.join(' ')}`.toLowerCase();
+          return hay.includes(q);
+        });
+      }
+
+      function buildHitSnippet(text, query) {
+        if (!query) return '';
+        const lower = text.toLowerCase();
+        const idx = lower.indexOf(query.toLowerCase());
+        if (idx === -1) return '';
+        const start = Math.max(0, idx - 36);
+        const end = Math.min(text.length, idx + query.length + 58);
+        const slice = (start > 0 ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
+        const safe = escapeHtml(slice);
+        const re = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+        return safe.replace(re, '<mark class="hit">$1</mark>');
+      }
+
+      function renderTags() {
+        const counts = {};
+        state.notes.forEach((n) => {
+          (n.labels || []).forEach((l) => {
+            const name = typeof l === 'string' ? l : l.name;
+            if (name === 'featured') return;
+            counts[name] = (counts[name] || 0) + 1;
+          });
+        });
+
+        const list = $('tagsList');
+        const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+        const pills = [
+          `<button class="tag-pill ${!state.activeTag ? 'active' : ''}" data-tag="">全部 <span class="tag-count">${state.notes.length}</span></button>`
+        ];
+        entries.forEach(([tag, count]) => {
+          pills.push(
+            `<button class="tag-pill ${state.activeTag === tag ? 'active' : ''}" data-tag="${escapeHtml(tag)}">#${escapeHtml(tag)} <span class="tag-count">${count}</span></button>`
+          );
+        });
+        list.innerHTML = pills.join('');
+
+        list.querySelectorAll('.tag-pill').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const t = btn.getAttribute('data-tag') || null;
+            state.activeTag = state.activeTag === t ? null : t;
+            if (!state.activeTag) state.monographMode = false;
+            renderAll();
+          });
+        });
+      }
+
+      function renderFeatured() {
+        const featured = state.notes.filter((n) => analyzeNote(n).isFeatured);
+        const sec = $('featuredSection');
+        if (!featured.length || state.activeTag || state.searchQuery.trim() || state.monographMode) {
+          sec.style.display = 'none';
+          return;
+        }
+        sec.style.display = 'block';
+        $('featuredCount').textContent = `${featured.length}`;
+        $('featuredGrid').innerHTML = featured.slice(0, 4).map((note) => {
+          const info = analyzeNote(note);
+          const displayTitle = info.isTitleless ? info.plain.slice(0, 32) : note.title;
+          return `
+            <button class="featured-card" data-open-note="${note.number}">
+              <div class="featured-title">${escapeHtml(displayTitle)}</div>
+              <div class="featured-excerpt">${escapeHtml(info.plain.slice(0, 96))}</div>
+              <div class="featured-meta">
+                <span>${formatShortDate(note.created_at)}</span>
+                <span>${note.comments ? `${note.comments} 条追记` : '阅读 →'}</span>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        $('featuredGrid').querySelectorAll('[data-open-note]').forEach((el) => {
+          el.addEventListener('click', () => openReader(Number(el.getAttribute('data-open-note'))));
+        });
+      }
+
+      function renderFeed() {
+        const filtered = getFilteredNotes();
+        const bar = $('synthesisBar');
+        if (state.activeTag || state.searchQuery.trim()) {
+          bar.classList.add('visible');
+          const label = state.activeTag ? `#${state.activeTag}` : `“${state.searchQuery.trim()}”`;
+          $('synthesisSummary').textContent = `${label} · 共 ${filtered.length} 条相关笔记`;
+          $('toggleMonographBtn').textContent = state.monographMode ? '返回卡片流' : '合集通读';
+        } else {
+          bar.classList.remove('visible');
+        }
+
+        const feed = $('mainFeed');
+        if (!filtered.length) {
+          feed.innerHTML = `<div class="empty-state">没有找到匹配的笔记。</div>`;
+          return;
+        }
+
+        if (state.monographMode) {
+          feed.innerHTML = `
+            <div class="monograph-banner">
+              <div>
+                <div style="font-family:var(--font-serif);font-size:18px;font-weight:700;">${state.activeTag ? '#' + escapeHtml(state.activeTag) : '筛选'} · 合集通读</div>
+                <div style="font-size:12.5px;color:var(--ink-muted);">按时间串联 ${filtered.length} 条切片，适合复盘或整合成文</div>
+              </div>
+              <button class="icon-btn" id="exitMonographBtn">退出通读</button>
+            </div>
+            <div class="monograph-body">
+              ${filtered.slice().reverse().map((note) => {
+                const info = analyzeNote(note);
+                return `
+                  <article class="monograph-entry">
+                    <div class="note-header">
+                      <span>${formatDate(note.created_at)}</span>
+                      <button class="mini-btn" data-open-note="${note.number}">打开单篇 →</button>
+                    </div>
+                    ${!info.isTitleless ? `<h2 class="note-essay-title" style="font-size:19px;" data-open-note="${note.number}">${escapeHtml(note.title)}</h2>` : ''}
+                    <div class="md-content">${renderMarkdown(note.body)}</div>
+                  </article>
+                `;
+              }).join('')}
+            </div>
+          `;
+          const exitBtn = $('exitMonographBtn');
+          if (exitBtn) exitBtn.addEventListener('click', () => { state.monographMode = false; renderFeed(); });
+          feed.querySelectorAll('[data-open-note]').forEach((el) => {
+            el.addEventListener('click', () => openReader(Number(el.getAttribute('data-open-note'))));
+          });
+          return;
+        }
+
+        const q = state.searchQuery.trim();
+        feed.innerHTML = `<div class="stream">${filtered.map((note) => {
+          const info = analyzeNote(note);
+          const visibleTags = info.labels.filter((l) => l !== 'featured');
+          const typeLabel = info.type === 'essay' ? '长思考' : info.type === 'quote' ? '摘录评注' : '短念头';
+          const hitHtml = q ? buildHitSnippet(info.plain, q) : '';
+
+          let bodyHtml = '';
+          if (info.type === 'spark') {
+            bodyHtml = `<div class="note-spark-body md-content">${renderMarkdown(note.body)}</div>`;
+          } else if (info.type === 'quote') {
+            bodyHtml = `<div class="note-spark-body md-content">${renderMarkdown(note.body)}</div>`;
+          } else {
+            const lead = info.plain.slice(0, 145) + (info.plain.length > 145 ? '…' : '');
+            bodyHtml = `
+              ${!info.isTitleless ? `<h2 class="note-essay-title" data-open-note="${note.number}">${escapeHtml(note.title)}</h2>` : ''}
+              <div class="note-essay-lead" data-open-note="${note.number}">${escapeHtml(lead)}</div>
+              ${info.firstImage ? `<img class="note-thumb" src="${escapeHtml(info.firstImage)}" alt="笔记配图" data-open-note="${note.number}" loading="lazy" />` : ''}
+            `;
+          }
+
+          return `
+            <article class="note-item" id="note-card-${note.number}">
+              <div class="note-header">
+                <div class="note-meta-left">
+                  <span>${formatDate(note.created_at)}</span>
+                  <span class="note-type-badge ${info.isFeatured ? 'featured' : ''}">${info.isFeatured ? '精选' : typeLabel}</span>
+                </div>
+                <div class="note-actions-inline">
+                  <button class="mini-btn" data-copy-link="${note.number}">链接</button>
+                  <button class="mini-btn" data-copy-md="${note.number}">MD</button>
+                  <button class="mini-btn writer-only" data-edit-note="${note.number}">编辑</button>
+                </div>
+              </div>
+              ${bodyHtml}
+              ${hitHtml ? `<div class="hit-snippet">${hitHtml}</div>` : ''}
+              <div class="note-footer">
+                <div class="note-tags">
+                  ${visibleTags.map((t) => `<button class="inline-tag" data-filter-tag="${escapeHtml(t)}">#${escapeHtml(t)}</button>`).join('')}
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  ${note.comments ? `<button class="append-pill" data-open-note="${note.number}">${note.comments} 条追记</button>` : ''}
+                  <button class="note-readmore" data-open-note="${note.number}">${info.type === 'essay' ? '展开深读 →' : '详情 / 追记'}</button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('')}</div>`;
+
+        feed.querySelectorAll('[data-open-note]').forEach((el) => {
+          el.addEventListener('click', () => openReader(Number(el.getAttribute('data-open-note'))));
+        });
+        feed.querySelectorAll('[data-filter-tag]').forEach((el) => {
+          el.addEventListener('click', () => {
+            state.activeTag = el.getAttribute('data-filter-tag');
+            renderAll();
+          });
+        });
+        feed.querySelectorAll('[data-copy-link]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const num = el.getAttribute('data-copy-link');
+            const url = `${location.origin}${location.pathname}#note-${num}`;
+            copyText(url, '单篇链接已复制');
+          });
+        });
+        feed.querySelectorAll('[data-copy-md]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const note = state.notes.find((n) => n.number === Number(el.getAttribute('data-copy-md')));
+            if (!note) return;
+            const info = analyzeNote(note);
+            const md = `${info.isTitleless ? '' : '# ' + note.title + '\n\n'}${note.body}`;
+            copyText(md, 'Markdown 已复制');
+          });
+        });
+        feed.querySelectorAll('[data-edit-note]').forEach((el) => {
+          el.addEventListener('click', () => {
+            const note = state.notes.find((n) => n.number === Number(el.getAttribute('data-edit-note')));
+            if (note) openComposer(note);
+          });
+        });
+      }
+
+      function renderAll() {
+        renderTags();
+        renderFeatured();
+        renderFeed();
+      }
+
+      // Deep Reader & Quiet Margin Ticks & 追记
+      async function openReader(noteNumber) {
+        const note = state.notes.find((n) => n.number === noteNumber);
+        if (!note) return;
+        state.currentNote = note;
+        const info = analyzeNote(note);
+
+        $('readerDateTop').textContent = formatDate(note.created_at);
+        $('readerTitle').textContent = info.isTitleless ? '' : note.title;
+        $('readerTitle').style.display = info.isTitleless ? 'none' : 'block';
+        $('readerMeta').innerHTML = [
+          `<span>#${note.number}</span>`,
+          ...info.labels.map((l) => `<span>#${escapeHtml(l)}</span>`)
+        ].join('');
+        $('readerBody').innerHTML = renderMarkdown(note.body);
+        $('readerEditBtn').style.display = state.token ? 'inline-flex' : 'none';
+        $('readerArchiveBtn').style.display = state.token ? 'inline-flex' : 'none';
+
+        // Build quiet margin ticks for headings
+        const ticks = $('marginTicks');
+        const headings = $('readerBody').querySelectorAll('h1, h2, h3');
+        if (headings.length > 0) {
+          ticks.innerHTML = Array.from(headings).map((h) => `
+            <button class="tick-item" data-scroll-target="${h.id}">
+              <span class="tick-label">${escapeHtml(h.textContent)}</span>
+              <span class="tick-line"></span>
+            </button>
+          `).join('');
+          ticks.querySelectorAll('.tick-item').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const target = document.getElementById(btn.getAttribute('data-scroll-target'));
+              if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+          });
+        } else {
+          ticks.innerHTML = '';
+        }
+
+        $('readerBackdrop').classList.add('open');
+        $('readerSheet').classList.add('open');
+        $('readerSheet').setAttribute('aria-hidden', 'false');
+        $('readerScroll').scrollTop = 0;
+
+        try { history.replaceState(null, '', `#note-${note.number}`); } catch {}
+
+        // Load 追记 (GitHub Issue Comments)
+        await loadAppends(note);
+      }
+
+      async function loadAppends(note) {
+        const listEl = $('appendsList');
+        $('appendCountLabel').textContent = `${note.comments || 0}`;
+        if (!note.comments && !note._fallbackComments) {
+          listEl.innerHTML = `<div style="font-size:13px;color:var(--ink-muted);">暂无追记。</div>`;
+          return;
+        }
+        if (note._fallbackComments) {
+          renderAppendsList(note._fallbackComments);
+          return;
+        }
+        if (state.commentsCache[note.number]) {
+          renderAppendsList(state.commentsCache[note.number]);
+          return;
+        }
+        listEl.innerHTML = `<div style="font-size:12.5px;color:var(--ink-muted);">加载追记中…</div>`;
+        try {
+          const comments = await ghFetch(`/repos/${CONFIG.owner}/${CONFIG.repo}/issues/${note.number}/comments?per_page=100`);
+          state.commentsCache[note.number] = comments;
+          renderAppendsList(comments);
+        } catch {
+          listEl.innerHTML = `<div style="font-size:13px;color:var(--ink-muted);">追记加载失败。</div>`;
+        }
+      }
+
+      function renderAppendsList(comments) {
+        const listEl = $('appendsList');
+        $('appendCountLabel').textContent = `${comments.length}`;
+        if (!comments.length) {
+          listEl.innerHTML = `<div style="font-size:13px;color:var(--ink-muted);">暂无追记。</div>`;
+          return;
+        }
+        listEl.innerHTML = comments.map((c) => `
+          <div class="append-item">
+            <div class="append-time">${formatDate(c.created_at)}</div>
+            <div class="md-content" style="font-size:14.5px;">${renderMarkdown(c.body)}</div>
+          </div>
+        `).join('');
+      }
+
+      function closeReader() {
+        $('readerBackdrop').classList.remove('open');
+        $('readerSheet').classList.remove('open');
+        $('readerSheet').setAttribute('aria-hidden', 'true');
+        $('marginTicks').innerHTML = '';
+        state.currentNote = null;
+        try { history.replaceState(null, '', location.pathname); } catch {}
+      }
+
+      // Composer Drawer (Side-by-side)
+      function openComposer(noteToEdit = null) {
+        if (!state.token) {
+          openAuthModal();
+          return;
+        }
+        state.editingNoteNumber = noteToEdit ? noteToEdit.number : null;
+        if (noteToEdit) {
+          const info = analyzeNote(noteToEdit);
+          $('composerModeLabel').textContent = `编辑 #${noteToEdit.number}`;
+          $('composerTitle').value = info.isTitleless ? '' : noteToEdit.title;
+          $('composerContent').value = noteToEdit.body || '';
+          $('composerTags').value = info.labels.filter((l) => l !== 'featured').join(', ');
+          $('composerFeatured').checked = info.isFeatured;
+          $('publishNoteBtn').textContent = '保存修改 · ⌘↵';
+        } else {
+          $('composerModeLabel').textContent = '写一条新笔记';
+          $('composerTitle').value = storageGet('draft_title', '');
+          $('composerContent').value = storageGet('draft_body', '');
+          $('composerTags').value = storageGet('draft_tags', '');
+          $('composerFeatured').checked = false;
+          $('publishNoteBtn').textContent = '发布 · ⌘↵';
+        }
+        $('composerDrawer').classList.add('open');
+        $('composerDrawer').setAttribute('aria-hidden', 'false');
+        document.body.classList.add('composer-open');
+        setTimeout(() => $('composerContent').focus(), 180);
+      }
+
+      function closeComposer() {
+        $('composerDrawer').classList.remove('open');
+        $('composerDrawer').setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('composer-open');
+      }
+
+      function saveDraftLocally() {
+        if (state.editingNoteNumber) return;
+        storageSet('draft_title', $('composerTitle').value);
+        storageSet('draft_body', $('composerContent').value);
+        storageSet('draft_tags', $('composerTags').value);
+        $('draftStatus').textContent = '草稿已自动保存';
+      }
+
+      async function publishNote() {
+        const body = $('composerContent').value.trim();
+        if (!body) {
+          showToast('先写点内容再发布');
+          return;
+        }
+        const rawTitle = $('composerTitle').value.trim();
+        const title = rawTitle || CONFIG.titlelessMarker;
+        const labels = $('composerTags').value
+          .split(/[,，\s]+/)
+          .map((s) => s.replace(/^#/, '').trim())
+          .filter(Boolean);
+        if ($('composerFeatured').checked && !labels.includes('featured')) {
+          labels.push('featured');
+        }
+
+        const btn = $('publishNoteBtn');
+        const oldLabel = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = '同步中…';
+
+        try {
+          if (state.editingNoteNumber) {
+            const updated = await ghFetch(`/repos/${CONFIG.owner}/${CONFIG.repo}/issues/${state.editingNoteNumber}`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ title, body, labels })
+            });
+            const idx = state.notes.findIndex((n) => n.number === updated.number);
+            if (idx !== -1) state.notes[idx] = updated;
+            showToast('修改已实时同步');
+            if (state.currentNote && state.currentNote.number === updated.number) {
+              openReader(updated.number);
+            }
+          } else {
+            const created = await ghFetch(`/repos/${CONFIG.owner}/${CONFIG.repo}/issues`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ title, body, labels })
+            });
+            state.notes.unshift(created);
+            storageRemove('draft_title');
+            storageRemove('draft_body');
+            storageRemove('draft_tags');
+            showToast('新笔记已发布上线');
+          }
+          renderAll();
+          closeComposer();
+        } catch (err) {
+          showToast('同步失败：请检查 Token 权限或网络');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = oldLabel;
+        }
+      }
+
+      async function submitAppend() {
+        if (!state.currentNote || !state.token) return;
+        const text = $('appendInput').value.trim();
+        if (!text) return;
+        const btn = $('submitAppendBtn');
+        btn.disabled = true;
+        btn.textContent = '同步中…';
+        try {
+          const created = await ghFetch(`/repos/${CONFIG.owner}/${CONFIG.repo}/issues/${state.currentNote.number}/comments`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ body: text })
+          });
+          $('appendInput').value = '';
+          if (!state.commentsCache[state.currentNote.number]) {
+            state.commentsCache[state.currentNote.number] = [];
+          }
+          state.commentsCache[state.currentNote.number].push(created);
+          state.currentNote.comments = (state.currentNote.comments || 0) + 1;
+          renderAppendsList(state.commentsCache[state.currentNote.number]);
+          renderFeed();
+          showToast('追记已追加');
+        } catch {
+          showToast('追加失败，请稍后重试');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '追加一条';
+        }
+      }
+
+      async function archiveCurrentNote() {
+        if (!state.currentNote || !state.token) return;
+        const num = state.currentNote.number;
+        try {
+          await ghFetch(`/repos/${CONFIG.owner}/${CONFIG.repo}/issues/${num}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ state: 'closed' })
+          });
+          state.notes = state.notes.filter((n) => n.number !== num);
+          closeReader();
+          renderAll();
+          showToast('已归档（可在 GitHub Closed Issues 找回）');
+        } catch {
+          showToast('归档失败');
+        }
+      }
+
+      // Direct Image Upload to repo assets/
+      async function uploadImageFile(file) {
+        if (!state.token || !file) return;
+        showToast('正在上传图片…');
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            const base64 = String(reader.result).split(',')[1];
+            const ext = (file.name && file.name.includes('.')) ? file.name.split('.').pop().toLowerCase() : 'png';
+            const filename = `assets/${Date.now()}.${ext}`;
+            await ghFetch(`/repos/${CONFIG.owner}/${CONFIG.repo}/contents/${filename}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                message: `upload image ${filename}`,
+                content: base64
+              })
+            });
+            const rawUrl = `https://raw.githubusercontent.com/${CONFIG.owner}/${CONFIG.repo}/main/${filename}`;
+            const ta = $('composerContent');
+            const mdImg = `\n![image](${rawUrl})\n`;
+            const pos = ta.selectionStart || ta.value.length;
+            ta.value = ta.value.slice(0, pos) + mdImg + ta.value.slice(pos);
+            saveDraftLocally();
+            showToast('图片已插入');
+          } catch {
+            showToast('图片上传失败');
+          }
+        };
+        reader.readAsDataURL(file);
+      }
+
+      // Writer Auth
+      function applyWriterMode(token) {
+        state.token = token || '';
+        const isWriter = Boolean(state.token);
+        document.body.classList.toggle('writer-mode', isWriter);
+        $('openComposerBtn').style.display = isWriter ? 'inline-flex' : 'none';
+        $('writerUnlockBtn').textContent = isWriter ? '● 写作中' : '·';
+        $('clearTokenBtn').style.display = isWriter ? 'inline-flex' : 'none';
+      }
+
+      function openAuthModal() {
+        $('tokenInput').value = state.token || '';
+        $('authModal').classList.add('open');
+        setTimeout(() => $('tokenInput').focus(), 100);
+      }
+
+      function closeAuthModal() {
+        $('authModal').classList.remove('open');
+      }
+
+      async function verifyAndSaveToken() {
+        const val = $('tokenInput').value.trim();
+        if (!val) {
+          showToast('请先填入 Token');
+          return;
+        }
+        const btn = $('saveTokenBtn');
+        btn.disabled = true;
+        btn.textContent = '验证中…';
+        try {
+          const res = await fetch('https://api.github.com/user', {
+            headers: { 'Authorization': `Bearer ${val}`, 'Accept': 'application/vnd.github+json' }
+          });
+          if (!res.ok) throw new Error('invalid');
+          const user = await res.json();
+          storageSet('gh_writer_token', val);
+          applyWriterMode(val);
+          closeAuthModal();
+          showToast(`欢迎回来，${user.login}`);
+        } catch {
+          showToast('Token 验证失败，请检查是否正确');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '验证并解锁';
+        }
+      }
+
+      // Now Status Editor
+      async function saveNowStatus() {
+        const text = $('nowInput').value.trim();
+        if (!text || !state.token) return;
+        const btn = $('saveNowBtn');
+        btn.disabled = true;
+        btn.textContent = '保存中…';
+        try {
+          await ghFetch(`/repos/${CONFIG.owner}/${CONFIG.repo}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ description: text })
+          });
+          $('nowStatusText').textContent = text;
+          $('nowModal').classList.remove('open');
+          showToast('当下状态已更新');
+        } catch {
+          showToast('更新失败，请检查 Token 权限');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '保存上线';
+        }
+      }
+
+      function handleHashDeepLink() {
+        const m = location.hash.match(/^#note-(\d+)$/);
+        if (m) openReader(Number(m[1]));
+      }
+
+      // Event Bindings
+      function bindEvents() {
+        $('siteTitleBtn').addEventListener('click', () => {
+          state.activeTag = null;
+          state.searchQuery = '';
+          state.monographMode = false;
+          $('searchInput').value = '';
+          $('searchClearBtn').style.display = 'none';
+          $('searchHint').style.display = 'block';
+          renderAll();
+        });
+
+        $('themeToggleBtn').addEventListener('click', () => {
+          const cur = document.documentElement.getAttribute('data-theme');
+          applyTheme(cur === 'dark' ? 'light' : 'dark');
+        });
+
+        $('randomNoteBtn').addEventListener('click', () => {
+          if (!state.notes.length) return;
+          const pick = state.notes[Math.floor(Math.random() * state.notes.length)];
+          openReader(pick.number);
+        });
+
+        $('searchInput').addEventListener('input', (e) => {
+          state.searchQuery = e.target.value;
+          const hasVal = Boolean(state.searchQuery.trim());
+          $('searchClearBtn').style.display = hasVal ? 'block' : 'none';
+          $('searchHint').style.display = hasVal ? 'none' : 'block';
+          renderAll();
+        });
+
+        $('searchClearBtn').addEventListener('click', () => {
+          state.searchQuery = '';
+          $('searchInput').value = '';
+          $('searchClearBtn').style.display = 'none';
+          $('searchHint').style.display = 'block';
+          renderAll();
+        });
+
+        $('toggleMonographBtn').addEventListener('click', () => {
+          state.monographMode = !state.monographMode;
+          renderFeed();
+        });
+
+        $('copyBundleBtn').addEventListener('click', () => {
+          const list = getFilteredNotes();
+          const bundle = list.map((n) => {
+            const info = analyzeNote(n);
+            return `## ${info.isTitleless ? formatDate(n.created_at) : n.title}\n\n${n.body}`;
+          }).join('\n\n---\n\n');
+          copyText(bundle, `已复制 ${list.length} 条笔记的 Markdown`);
+        });
+
+        // Reader controls
+        $('closeReaderBtn').addEventListener('click', closeReader);
+        $('readerBackdrop').addEventListener('click', closeReader);
+        $('readerCopyLinkBtn').addEventListener('click', () => {
+          if (!state.currentNote) return;
+          copyText(`${location.origin}${location.pathname}#note-${state.currentNote.number}`, '单篇链接已复制');
+        });
+        $('readerCopyMdBtn').addEventListener('click', () => {
+          if (!state.currentNote) return;
+          const info = analyzeNote(state.currentNote);
+          copyText(`${info.isTitleless ? '' : '# ' + state.currentNote.title + '\n\n'}${state.currentNote.body}`, 'Markdown 已复制');
+        });
+        $('readerEditBtn').addEventListener('click', () => {
+          if (state.currentNote) openComposer(state.currentNote);
+        });
+        $('readerArchiveBtn').addEventListener('click', archiveCurrentNote);
+        $('submitAppendBtn').addEventListener('click', submitAppend);
+        $('appendInput').addEventListener('keydown', (e) => {
+          if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+            e.preventDefault();
+            submitAppend();
+          }
+        });
+
+        // Composer controls
+        $('openComposerBtn').addEventListener('click', () => openComposer(null));
+        $('closeComposerBtn').addEventListener('click', closeComposer);
+        $('publishNoteBtn').addEventListener('click', publishNote);
+        ['composerTitle', 'composerContent', 'composerTags'].forEach((id) => {
+          $(id).addEventListener('input', saveDraftLocally);
+        });
+        $('composerContent').addEventListener('keydown', (e) => {
+          if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+            e.preventDefault();
+            publishNote();
+          }
+        });
+        $('composerContent').addEventListener('paste', (e) => {
+          const items = e.clipboardData && e.clipboardData.items;
+          if (!items) return;
+          for (const item of items) {
+            if (item.type.startsWith('image/')) {
+              e.preventDefault();
+              uploadImageFile(item.getAsFile());
+              break;
+            }
+          }
+        });
+        $('imageFileInput').addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0]) {
+            uploadImageFile(e.target.files[0]);
+            e.target.value = '';
+          }
+        });
+
+        // Auth Modal
+        $('writerUnlockBtn').addEventListener('click', openAuthModal);
+        $('cancelAuthBtn').addEventListener('click', closeAuthModal);
+        $('saveTokenBtn').addEventListener('click', verifyAndSaveToken);
+        $('clearTokenBtn').addEventListener('click', () => {
+          storageRemove('gh_writer_token');
+          applyWriterMode('');
+          closeComposer();
+          closeAuthModal();
+          showToast('已退出作者写作模式');
+        });
+
+        // Now Modal
+        $('editNowBtn').addEventListener('click', () => {
+          $('nowInput').value = $('nowStatusText').textContent;
+          $('nowModal').classList.add('open');
+          setTimeout(() => $('nowInput').focus(), 100);
+        });
+        $('cancelNowBtn').addEventListener('click', () => $('nowModal').classList.remove('open'));
+        $('saveNowBtn').addEventListener('click', saveNowStatus);
+
+        // Global shortcuts
+        document.addEventListener('keydown', (e) => {
+          const tag = document.activeElement && document.activeElement.tagName;
+          const typing = tag === 'INPUT' || tag === 'TEXTAREA';
+
+          if (e.key === 'Escape') {
+            closeReader();
+            closeComposer();
+            closeAuthModal();
+            $('nowModal').classList.remove('open');
+            return;
+          }
+          if (typing) return;
+
+          if (e.key === '/' || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) {
+            e.preventDefault();
+            $('searchInput').focus();
+          } else if (e.key.toLowerCase() === 'n' && state.token) {
+            e.preventDefault();
+            openComposer(null);
+          } else if (e.shiftKey && e.key.toLowerCase() === 'w') {
+            e.preventDefault();
+            openAuthModal();
+          }
+        });
+
+        window.addEventListener('hashchange', handleHashDeepLink);
+      }
+
+      // Boot
+      initTheme();
+      applyWriterMode(storageGet('gh_writer_token', ''));
+      bindEvents();
+      loadData();
+    })();
+  </script>
+</body>
+</html>
