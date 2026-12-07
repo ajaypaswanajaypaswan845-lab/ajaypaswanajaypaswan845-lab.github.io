@@ -193,10 +193,10 @@ async function loadData() {
     const { description, notes } = await loadRepoAndIssues(state.token);
     if (description) $('nowStatusText').textContent = description;
     state.notes = notes;
-    $('syncMeta').textContent = `${state.notes.length} notes ↗`;
+    $('syncMetaCount').textContent = `${state.notes.length} notes`;
   } catch {
     state.notes = FALLBACK_NOTES;
-    $('syncMeta').textContent = `${state.notes.length} notes ↗`;
+    $('syncMetaCount').textContent = `${state.notes.length} notes`;
   }
   renderAll(false);
   handleHashDeepLink();
@@ -310,7 +310,7 @@ function renderContextStrip() {
   const hasExtra = Boolean(state.activeTag || state.searchQuery.trim());
   $('activeContext').classList.toggle('visible', hasExtra);
   if (hasExtra) {
-    $('activeFilterText').textContent = state.activeTag ? `#${state.activeTag}` : `“${state.searchQuery.trim()}”`;
+    $('activeFilterText').textContent = state.activeTag ? `#${state.activeTag}` : `「${state.searchQuery.trim()}」`;
     $('inlineMonographBtn').textContent = state.monographMode ? '返回索引' : '合集通读';
   }
 }
@@ -360,7 +360,7 @@ function renderFeed(flipNewNoteNum = null) {
     const visibleTags = info.labels.filter((l) => l !== 'featured');
     const hitHtml = q ? buildHitSnippet(info.plain, q) : '';
     const freshDot = info.freshInk ? `<span class="fresh-ink-dot" title="24小时内更新"></span>` : '';
-    const dateMeta = `${freshDot}${formatDate(note.created_at)}${note.comments ? ` · ${note.comments}` : ''}`;
+    const dateMeta = `${freshDot}${formatDate(note.created_at)}${note.comments ? `<span class="sep-dot">·</span>${note.comments}` : ''}`;
     const pencil = state.sessionReadNotes.has(note.number) ? `<span class="pencil-mark" title="本次会话已读"></span>` : '';
     const cjkHang = (s) => (/^[「『“《（]/.test(String(s || '').trim()) ? ' cjk-hang' : '');
 
@@ -780,7 +780,7 @@ function renderStack(flipOriginRect = null) {
                   <circle class="pull-arc-bg" cx="12" cy="12" r="10"/>
                   <circle class="pull-arc-fg" cx="12" cy="12" r="10" stroke-dasharray="62.83" stroke-dashoffset="62.83"/>
                 </svg>
-                <span>继续下拉 · 下一篇：${escapeHtml(nextInfo.displayTitle)}</span>
+                <span>继续下拉<span class="sep-dot">·</span>下一篇：${escapeHtml(nextInfo.displayTitle)}</span>
               </div>
             ` : ''}
           </div>
@@ -1081,7 +1081,7 @@ function renderCmdkBody() {
   const matched = state.notes.filter((n) => { if (!q) return true; const info = analyzeNote(n); return `${n.title || ''} ${n.body || ''} ${info.labels.join(' ')}`.toLowerCase().includes(q.toLowerCase()); }).slice(0, 8);
 
   let html = '';
-  if (q) html += `<button class="cmdk-item" id="cmdkApplyFilter"><div style="display:flex;justify-content:space-between;font-size:13.5px;"><span>在首页筛选 “${escapeHtml(q)}”</span><span style="color:var(--ink-muted);">${matched.length} 条</span></div></button>`;
+  if (q) html += `<button class="cmdk-item" id="cmdkApplyFilter"><div style="display:flex;justify-content:space-between;font-size:13.5px;"><span>在首页筛选 「${escapeHtml(q)}」</span><span style="color:var(--ink-muted);">${matched.length} 条</span></div></button>`;
   if (tags.length && !q) html += `<div class="cmdk-label">标签</div><div style="display:flex;gap:12px;flex-wrap:wrap;padding:4px 10px 10px;">${tags.map(([t, c]) => `<button class="text-btn" data-cmdk-tag="${escapeHtml(t)}">#${escapeHtml(t)} (${c})</button>`).join('')}</div>`;
   html += `<div class="cmdk-label">${q ? '匹配笔记' : '最近'}</div>`;
   html += matched.length ? matched.map((n) => {

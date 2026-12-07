@@ -1,8 +1,17 @@
-/* Design Tokens — Swiss 24px Modular Grid, Optical Monochrome, Circadian Paper Tone & Reduced Motion */
+/* Design Tokens — Swiss 24px Grid + Type Designer Micro-Typography (Halation, OpenType, True Italic, Size-Adjust) */
+
+/* Optical Latin size-adjust bridge for CJK/Latin baseline & face-ratio harmony */
+@font-face {
+  font-family: "LatinOptical";
+  src: local("Inter"), local("-apple-system"), local("BlinkMacSystemFont"), local("Helvetica Neue");
+  size-adjust: 104%;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215;
+}
+
 :root {
   --unit: 24px;
   --spine-w: 44px;
-  --measure: 624px; /* 576px inner text column = ~36em (30-36 CJK chars) */
+  --measure: 624px;
   --bg: #FAF9F7;
   --bg-surface: #FFFFFF;
   --bg-hover-plate: rgba(0, 0, 0, 0.032);
@@ -12,6 +21,7 @@
   --ink: #111111;
   --ink-soft: #525252;
   --ink-muted: #8E8E93;
+  --spine-ink-idle: #96948E;
   --line: rgba(0, 0, 0, 0.06);
   --line-strong: rgba(0, 0, 0, 0.12);
   --specular: inset 0 1px 0 rgba(255, 255, 255, 0.95);
@@ -31,15 +41,16 @@
     0 0 0 1px rgba(0, 0, 0, 0.07),
     inset 0 1px 0 rgba(255, 255, 255, 0.85);
   --occlusion-rgb: 0, 0, 0;
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
-  --font-serif: "Newsreader", "Songti SC", "STSong", Georgia, serif;
+  --font-sans: "Inter", "LatinOptical", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", sans-serif;
+  --font-serif-italic: "Newsreader", Georgia, serif;
+  --font-quote: "Newsreader", "Songti SC", "STSong", "Kaiti SC", "STKaiti", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --spring-css: cubic-bezier(0.19, 1, 0.22, 1);
   --dur-enter: 300ms;
   --dur-exit: 200ms;
 }
 
-/* Circadian Paper Color Temperature Drift (2-3% subtle shift in Light Mode) */
+/* Circadian Paper Color Temperature Drift */
 [data-theme="light"][data-daypart="morning"] { --bg: #F8F9FA; }
 [data-theme="light"][data-daypart="day"]     { --bg: #FAF9F7; }
 [data-theme="light"][data-daypart="evening"] { --bg: #FBF8F3; }
@@ -49,6 +60,7 @@ html.fast-cadence {
   --dur-exit: 90ms;
 }
 
+/* Dark Mode Halation Compensation: warm #E2E2DF ink, antialiased ONLY in dark, optical weight 370 & +0.012em tracking */
 [data-theme="dark"] {
   --bg: #080809;
   --bg-surface: #111113;
@@ -56,9 +68,10 @@ html.fast-cadence {
   --bg-glass: rgba(22, 22, 24, 0.74);
   --bg-glass-strong: rgba(24, 24, 27, 0.94);
   --dot-color: rgba(255, 255, 255, 0.065);
-  --ink: #F2F2F2;
-  --ink-soft: #A1A1AA;
-  --ink-muted: #63636B;
+  --ink: #E2E2DF;
+  --ink-soft: #A3A3A0;
+  --ink-muted: #67676C;
+  --spine-ink-idle: #62626A;
   --line: rgba(255, 255, 255, 0.07);
   --line-strong: rgba(255, 255, 255, 0.14);
   --specular: inset 0 1px 0 rgba(255, 255, 255, 0.07);
@@ -76,6 +89,8 @@ html.fast-cadence {
     0 0 0 1px rgba(255, 255, 255, 0.10),
     inset 0 1px 0 rgba(255, 255, 255, 0.09);
   --occlusion-rgb: 0, 0, 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 ::view-transition-old(root),
@@ -88,8 +103,6 @@ html.fast-cadence {
 
 html {
   scroll-behavior: smooth;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
 
@@ -99,14 +112,38 @@ body {
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 14.5px;
-  line-height: var(--unit); /* Locked 1x dot-grid baseline */
-  letter-spacing: -0.006em;
+  font-weight: 400;
+  line-height: var(--unit);
+  letter-spacing: -0.004em;
+  font-kerning: normal;
+  font-variant-ligatures: common-ligatures;
+  font-feature-settings: "cv11", "ss01";
   min-height: 100vh;
   transition: background-color 0.35s var(--spring-css), color 0.35s var(--spring-css);
   overflow-x: hidden;
 }
 
+[data-theme="dark"] body {
+  font-weight: 370;
+  letter-spacing: 0.012em;
+}
+
 ::selection { background: var(--ink); color: var(--bg); }
+
+.sep-dot {
+  display: inline-block;
+  margin-inline: 0.32em;
+  opacity: 0.5;
+  font-family: var(--font-sans);
+}
+
+.ext-arrow {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-left: 3px;
+  vertical-align: -0.08em;
+}
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

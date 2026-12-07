@@ -642,3 +642,53 @@ body.reading-sanctuary .pane-head:hover .pane-head-actions {
     display: none !important;
   }
 }
+
+/* ============================================
+   V11 TYPE DESIGNER MICRO-TYPOGRAPHY
+   ============================================ */
+
+/* True Italic ONLY for Latin tagline; ZERO faux oblique on Chinese quotes */
+.site-tagline {
+  font-family: var(--font-serif-italic);
+  font-style: italic;
+  font-synthesis: none;
+}
+
+.entry-quote,
+.md blockquote {
+  font-family: var(--font-quote);
+  font-style: normal;
+  font-size: 14px;
+  line-height: 26px;
+}
+
+/* Tracking: Tighten Display Titles (-0.03em), Open Small Monospace (+0.03em) */
+.site-name,
+.pane-title,
+.md h1,
+.md h2 {
+  letter-spacing: -0.03em;
+}
+
+.entry-date,
+.entry-tag-btn,
+.gh-subtle,
+.pane-head,
+.pane-meta,
+.append-ts,
+.append-span,
+.path-trail {
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+/* Vertical Spine Breathing Tracking & Dedicated Low-Saturation Ink */
+.pane-spine-title {
+  letter-spacing: 0.12em;
+  color: var(--spine-ink-idle);
+}
+.pane-spine-num {
+  font-variant-numeric: tabular-nums slashed-zero;
+  letter-spacing: 0.02em;
+  color: var(--spine-ink-idle);
+}
