@@ -1,4 +1,4 @@
-// Main Application Orchestrator — V8 Design Engineering & Invisible Details
+// Main Application Orchestrator — Memory & Performance Optimized (Zero-Canvas, IntersectionObserver, Cached Rects, Revokable Blobs)
 import {
   CONFIG,
   FALLBACK_NOTES,
@@ -26,7 +26,7 @@ import {
 import {
   registerRapidAction,
   isFastCadence,
-  initInteractiveDotGrid,
+  initPenSpotlight,
   moveSegIndicator,
   glideHoverPlate,
   hideHoverPlate,
@@ -44,7 +44,7 @@ import {
   transitionThemeFromPoint,
   morphButtonText,
   flashKeycapHUD,
-  renderQuoteCardDataUrl
+  renderQuoteCardBlobUrl
 } from './physics.js';
 import {
   storageGet,
@@ -62,7 +62,7 @@ import {
 
 const state = {
   notes: [],
-  commentsCache: {},
+  commentsCache: new Map(), // Bounded LRU-lite (max 20)
   maturityFilter: 'all',
   activeTag: null,
   searchQuery: '',
@@ -75,11 +75,11 @@ const state = {
   editingNoteNumber: null,
   selectedQuoteText: '',
   selectedQuoteSourceNum: null,
+  activeQuoteBlobUrl: '',
   token: ''
 };
 
 const $ = (id) => document.getElementById(id);
-let redrawDotGrid = () => {};
 
 let toastTimer = null;
 function showToast(msg) {
@@ -110,7 +110,25 @@ async function copyText(text, label = '已复制', silent = false) {
   return ok;
 }
 
-// Circadian Paper Color Temperature (subtle 2-3% drift by local hour)
+function cacheComments(noteNum, comments) {
+  if (state.commentsCache.size >= 20) {
+    const firstKey = state.commentsCache.keys().next().value;
+    state.commentsCache.delete(firstKey);
+  }
+  state.commentsCache.set(noteNum, comments);
+}
+
+function revokeQuoteBlob() {
+  if (state.activeQuoteBlobUrl && state.activeQuoteBlobUrl.startsWith('blob:')) {
+    try { URL.revokeObjectURL(state.activeQuoteBlobUrl); } catch {}
+  }
+  state.activeQuoteBlobUrl = '';
+  const img = $('quoteCardImg');
+  const dl = $('downloadQuoteCardBtn');
+  if (img) img.removeAttribute('src');
+  if (dl) dl.removeAttribute('href');
+}
+
 function applyCircadianDaypart() {
   const h = new Date().getHours();
   const part = h >= 5 && h < 12 ? 'morning' : h >= 12 && h < 17 ? 'day' : 'evening';
@@ -119,7 +137,6 @@ function applyCircadianDaypart() {
 
 function initTheme() {
   applyCircadianDaypart();
-  setInterval(applyCircadianDaypart, 15 * 60 * 1000);
   const saved = storageGet('notes_theme');
   const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   applyTheme(saved || (prefersDark ? 'dark' : 'light'));
@@ -128,7 +145,6 @@ function initTheme() {
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
   storageSet('notes_theme', theme);
-  redrawDotGrid();
 }
 
 function initSound() {
@@ -172,26 +188,30 @@ function getFilteredNotes() {
 }
 
 /* ============================================
-   VERNIER CALIPER EDGE SCRUBBER (COMB-STRING AUDIO + MERCURY FOLLOWER)
+   VERNIER CALIPER (CACHED COORDS + INTERSECTION OBSERVER MERCURY)
    ============================================ */
 let lastVernierIdx = -1;
+let mercuryObserver = null;
 
-function updateMercuryTracker() {
+function setupMercuryObserver() {
+  if (mercuryObserver) { mercuryObserver.disconnect(); mercuryObserver = null; }
+  if (!('IntersectionObserver' in window)) return;
   const rail = $('vernierRail');
   if (!rail) return;
-  const ticks = Array.from(rail.querySelectorAll('.vernier-tick'));
-  if (!ticks.length) return;
-  const midY = window.innerHeight * 0.36;
-  let bestNum = null;
-  let bestDist = Infinity;
 
-  document.querySelectorAll('.note-entry').forEach((el) => {
-    const r = el.getBoundingClientRect();
-    const d = Math.abs(r.top + r.height * 0.35 - midY);
-    if (d < bestDist) { bestDist = d; bestNum = el.getAttribute('data-open-stack'); }
-  });
+  mercuryObserver = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) {
+        const activeNum = entry.target.getAttribute('data-open-stack');
+        rail.querySelectorAll('.vernier-tick').forEach((t) => {
+          t.classList.toggle('mercury', t.getAttribute('data-vernier-num') === activeNum);
+        });
+        break;
+      }
+    }
+  }, { rootMargin: '-25% 0px -55% 0px', threshold: 0 });
 
-  ticks.forEach((t) => t.classList.toggle('mercury', t.getAttribute('data-vernier-num') === bestNum));
+  document.querySelectorAll('.note-entry').forEach((el) => mercuryObserver.observe(el));
 }
 
 function renderVernierRail(filtered) {
@@ -201,6 +221,7 @@ function renderVernierRail(filtered) {
   if (!filtered.length || state.monographMode) {
     rail.innerHTML = '';
     label.classList.remove('visible');
+    if (mercuryObserver) mercuryObserver.disconnect();
     return;
   }
 
@@ -209,55 +230,57 @@ function renderVernierRail(filtered) {
   ).join('');
 
   const ticks = Array.from(rail.querySelectorAll('.vernier-tick'));
+  let cachedY = [];
+
+  rail.onmouseenter = () => {
+    cachedY = ticks.map((t) => {
+      const r = t.getBoundingClientRect();
+      return r.top + r.height / 2;
+    });
+  };
 
   rail.onmousemove = (e) => {
+    if (!cachedY.length) rail.onmouseenter();
     let closestIdx = 0;
     let closestDist = Infinity;
-    ticks.forEach((tick, i) => {
-      const r = tick.getBoundingClientRect();
-      const cy = r.top + r.height / 2;
-      const d = Math.abs(e.clientY - cy);
+    for (let i = 0; i < ticks.length; i++) {
+      const d = Math.abs(e.clientY - cachedY[i]);
       if (d < closestDist) { closestDist = d; closestIdx = i; }
       const inf = Math.max(0, 1 - d / 58);
-      const w = 10 + inf * inf * 22;
-      tick.style.width = `${w.toFixed(1)}px`;
-      tick.classList.toggle('active', d < 8);
-    });
-
+      ticks[i].style.width = `${(10 + inf * inf * 22).toFixed(1)}px`;
+      ticks[i].classList.toggle('active', d < 8);
+    }
     if (closestIdx !== lastVernierIdx) {
       lastVernierIdx = closestIdx;
       playVernierPluck(ticks.length > 1 ? closestIdx / (ticks.length - 1) : 0.5);
     }
     const activeNote = filtered[closestIdx];
-    const activeTick = ticks[closestIdx];
-    if (activeNote && activeTick) {
-      const tr = activeTick.getBoundingClientRect();
+    if (activeNote) {
       const info = analyzeNote(activeNote);
       label.textContent = `${formatDate(activeNote.created_at)} · ${info.displayTitle}`;
-      label.style.top = `${tr.top + tr.height / 2}px`;
+      label.style.top = `${cachedY[closestIdx]}px`;
       label.classList.add('visible');
     }
   };
 
   rail.onmouseleave = () => {
     lastVernierIdx = -1;
+    cachedY = [];
     ticks.forEach((t) => { t.style.width = ''; t.classList.remove('active'); });
     label.classList.remove('visible');
   };
 
-  ticks.forEach((tick) => {
-    tick.addEventListener('click', () => {
-      const num = Number(tick.getAttribute('data-vernier-num'));
-      const row = $(`feed-entry-${num}`);
-      if (row) {
-        row.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        setTimeout(() => glideHoverPlate($('streamWrap'), $('hoverPlate'), row), 220);
-        playTick(1700, 0.025);
-      }
-    });
-  });
-
-  requestAnimationFrame(updateMercuryTracker);
+  rail.onclick = (e) => {
+    const tick = e.target.closest('.vernier-tick');
+    if (!tick) return;
+    const num = Number(tick.getAttribute('data-vernier-num'));
+    const row = $(`feed-entry-${num}`);
+    if (row) {
+      row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => glideHoverPlate($('streamWrap'), $('hoverPlate'), row), 220);
+      playTick(1700, 0.025);
+    }
+  };
 }
 
 function renderContextStrip() {
@@ -305,7 +328,6 @@ function renderFeed(flipNewNoteNum = null) {
       morphButtonText(e.currentTarget, '已复制');
     });
     $('exitMonoBtn').addEventListener('click', () => { playTick(1400); state.monographMode = false; renderAll(true); });
-    wireInteractions(feed, -1);
     return;
   }
 
@@ -355,17 +377,8 @@ function renderFeed(flipNewNoteNum = null) {
   }).join('')}</div>`;
 
   const stream = $('noteStream');
-  if (stream) {
-    stream.querySelectorAll('.note-entry').forEach((row) => {
-      row.addEventListener('mouseenter', () => {
-        glideHoverPlate($('streamWrap'), $('hoverPlate'), row);
-        playTick(2100, 0.012);
-      });
-    });
-    stream.addEventListener('mouseleave', () => hideHoverPlate($('hoverPlate')));
-    if (flipNewNoteNum !== null) animateListFlipInsert(stream, `feed-entry-${flipNewNoteNum}`);
-  }
-  wireInteractions(feed, -1);
+  if (stream && flipNewNoteNum !== null) animateListFlipInsert(stream, `feed-entry-${flipNewNoteNum}`);
+  setupMercuryObserver();
 }
 
 function renderAll(animateSwitch = false, flipNewNoteNum = null) {
@@ -394,31 +407,21 @@ function pulseOpenPaneIfPresent(targetNum) {
   setTimeout(() => targetPane.classList.remove('pane-pulse'), 450);
 }
 
-function wireInteractions(container, fromPaneIdx) {
-  container.querySelectorAll('[data-open-stack]').forEach((el) => {
-    el.addEventListener('click', () => {
-      const num = Number(el.getAttribute('data-open-stack'));
-      const originRect = fromPaneIdx === -1 ? el.getBoundingClientRect() : null;
-      openNoteInStack(num, fromPaneIdx, originRect);
-    });
-  });
-  container.querySelectorAll('[data-tag]').forEach((el) => {
-    el.addEventListener('click', (e) => {
-      e.stopPropagation();
-      playTick(1600);
-      state.activeTag = el.getAttribute('data-tag');
-      closeStack(true);
-      renderAll(true);
-    });
-  });
-  container.querySelectorAll('[data-ref-note]').forEach((el) => {
-    const num = Number(el.getAttribute('data-ref-note'));
-    el.addEventListener('click', (e) => {
-      e.stopPropagation();
-      hideInertialPopoverNow($('hoverPopover'));
-      openNoteInStack(num, fromPaneIdx, null);
-    });
-    el.addEventListener('mouseenter', (e) => {
+// Single Event-Delegated Wiring on #mainFeed (zero per-item closure accumulation)
+function setupFeedDelegation() {
+  const feed = $('mainFeed');
+  let lastHoveredRow = null;
+
+  feed.addEventListener('mouseover', (e) => {
+    const row = e.target.closest('.note-entry');
+    if (row && row !== lastHoveredRow) {
+      lastHoveredRow = row;
+      glideHoverPlate($('streamWrap'), $('hoverPlate'), row);
+      playTick(2100, 0.012);
+    }
+    const ref = e.target.closest('[data-ref-note]');
+    if (ref) {
+      const num = Number(ref.getAttribute('data-ref-note'));
       const note = state.notes.find((n) => n.number === num);
       if (!note) return;
       const info = analyzeNote(note);
@@ -427,9 +430,45 @@ function wireInteractions(container, fromPaneIdx) {
       showInertialPopover($('hoverPopover'), e);
       pulseOpenPaneIfPresent(num);
       playTick(2200, 0.014);
-    });
-    el.addEventListener('mousemove', (e) => moveInertialPopover($('hoverPopover'), e));
-    el.addEventListener('mouseleave', () => scheduleHidePopover($('hoverPopover'), 140));
+    }
+  });
+
+  feed.addEventListener('mousemove', (e) => {
+    if (e.target.closest('[data-ref-note]')) moveInertialPopover($('hoverPopover'), e);
+  });
+
+  feed.addEventListener('mouseout', (e) => {
+    if (e.target.closest('[data-ref-note]') && (!e.relatedTarget || !e.relatedTarget.closest('[data-ref-note]'))) {
+      scheduleHidePopover($('hoverPopover'), 140);
+    }
+  });
+
+  feed.addEventListener('mouseleave', () => {
+    lastHoveredRow = null;
+    hideHoverPlate($('hoverPlate'));
+  });
+
+  feed.addEventListener('click', (e) => {
+    const tagBtn = e.target.closest('[data-tag]');
+    if (tagBtn) {
+      e.stopPropagation();
+      playTick(1600);
+      state.activeTag = tagBtn.getAttribute('data-tag');
+      closeStack(true);
+      renderAll(true);
+      return;
+    }
+    const refBtn = e.target.closest('[data-ref-note]');
+    if (refBtn) {
+      e.stopPropagation();
+      hideInertialPopoverNow($('hoverPopover'));
+      openNoteInStack(Number(refBtn.getAttribute('data-ref-note')), -1, null);
+      return;
+    }
+    const entry = e.target.closest('[data-open-stack]');
+    if (entry) {
+      openNoteInStack(Number(entry.getAttribute('data-open-stack')), -1, entry.getBoundingClientRect());
+    }
   });
 }
 
@@ -466,7 +505,6 @@ function setLiftedRow(noteNum) {
   }
 }
 
-// Spatial Permanence: Return Anchor Pulse on the last-read entry
 function triggerReturnPulse(noteNum) {
   if (noteNum === null) return;
   const row = $(`feed-entry-${noteNum}`);
@@ -540,15 +578,11 @@ function closeStack(instant = false) {
     if (!instant) triggerReturnPulse(returnNum);
   };
 
-  if (!instant && firstPane && targetRect) {
-    flipClosePane(firstPane, targetRect, cleanup);
-  } else {
-    cleanup();
-  }
+  if (!instant && firstPane && targetRect) flipClosePane(firstPane, targetRect, cleanup);
+  else cleanup();
   try { history.replaceState(null, '', location.pathname); } catch {}
 }
 
-// Overscroll Ratchet Winding (30% / 60% / 90% ticks + 100% Pop & Lock)
 function wireOverscrollFlip(scrollEl, paneIdx, nextNote) {
   if (!scrollEl || !nextNote) return;
   const arc = scrollEl.querySelector('.pull-arc-fg');
@@ -557,10 +591,7 @@ function wireOverscrollFlip(scrollEl, paneIdx, nextNote) {
   if (!arc || !cue) return;
 
   const CIRC = 62.83;
-  let tension = 0;
-  let lastDetent = 0;
-  let decayTimer = null;
-  let flipped = false;
+  let tension = 0, lastDetent = 0, decayTimer = null, flipped = false;
 
   function renderTension() {
     arc.style.strokeDashoffset = `${(CIRC * (1 - tension)).toFixed(2)}`;
@@ -571,16 +602,10 @@ function wireOverscrollFlip(scrollEl, paneIdx, nextNote) {
     if (flipped) return;
     const atBottom = scrollEl.scrollTop + scrollEl.clientHeight >= scrollEl.scrollHeight - 6;
     if (atBottom && e.deltaY > 0) {
-      const resistance = 1 - tension * 0.58;
-      tension = Math.min(1, tension + (e.deltaY / 240) * resistance);
+      tension = Math.min(1, tension + (e.deltaY / 240) * (1 - tension * 0.58));
       renderTension();
-
       const curDetent = tension >= 0.9 ? 3 : tension >= 0.6 ? 2 : tension >= 0.3 ? 1 : 0;
-      if (curDetent > lastDetent) {
-        lastDetent = curDetent;
-        playRatchetStep(curDetent);
-      }
-
+      if (curDetent > lastDetent) { lastDetent = curDetent; playRatchetStep(curDetent); }
       clearTimeout(decayTimer);
       if (tension >= 1) {
         flipped = true;
@@ -594,11 +619,7 @@ function wireOverscrollFlip(scrollEl, paneIdx, nextNote) {
           renderStack(null);
         }, 160);
       } else {
-        decayTimer = setTimeout(() => {
-          tension = 0;
-          lastDetent = 0;
-          renderTension();
-        }, 260);
+        decayTimer = setTimeout(() => { tension = 0; lastDetent = 0; renderTension(); }, 260);
       }
     }
   }, { passive: true });
@@ -695,71 +716,21 @@ function renderStack(flipOriginRect = null) {
     `;
   }).join('');
 
-  if (flipOriginRect) {
-    const firstPane = ws.querySelector('.pane[data-pane-idx="0"]');
-    flipOpenPane(firstPane, flipOriginRect);
-  }
+  if (flipOriginRect) flipOpenPane(ws.querySelector('.pane[data-pane-idx="0"]'), flipOriginRect);
 
   ws.querySelectorAll('.pane').forEach((paneEl) => {
     const idx = Number(paneEl.getAttribute('data-pane-idx'));
     const num = Number(paneEl.getAttribute('data-note-num'));
-    wireInteractions(paneEl, idx);
     wireOverscrollFlip(paneEl.querySelector('.pane-scroll'), idx, getNextNoteInStream(num));
-
-    paneEl.addEventListener('mousedown', () => {
-      if (state.focusedPaneIdx !== idx) {
-        state.focusedPaneIdx = idx;
-        ws.querySelectorAll('.pane').forEach((p) => p.classList.toggle('focused-pane', Number(p.getAttribute('data-pane-idx')) === idx));
-      }
-    });
-
     const spine = paneEl.querySelector('.pane-spine');
     if (spine && idx < state.paneStack.length - 1) {
       spine.addEventListener('mouseenter', () => { paneEl.classList.add('spine-peek'); playTick(2000, 0.012); });
       spine.addEventListener('mouseleave', () => paneEl.classList.remove('spine-peek'));
     }
-
     attachFlickToDismiss(paneEl, [paneEl.querySelector('.pane-head'), spine], () => {
       if (idx === 0) closeStack(true);
       else { playPaperSettle(); state.paneStack = state.paneStack.slice(0, idx); state.focusedPaneIdx = state.paneStack.length - 1; renderStack(null); }
     });
-  });
-
-  ws.querySelectorAll('[data-close-pane]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      registerRapidAction();
-      const idx = Number(btn.getAttribute('data-close-pane'));
-      if (idx === 0) closeStack(false);
-      else { playPaperSettle(); state.paneStack = state.paneStack.slice(0, idx); state.focusedPaneIdx = state.paneStack.length - 1; renderStack(null); }
-    });
-  });
-  ws.querySelectorAll('[data-focus-pane]').forEach((sp) => {
-    sp.addEventListener('click', () => {
-      playTick(1500);
-      focusStackedPane(Number(sp.getAttribute('data-focus-pane')));
-    });
-  });
-  ws.querySelectorAll('[data-copy-link]').forEach((btn) => btn.addEventListener('click', () => {
-    playStamp();
-    copyText(`${location.origin}${location.pathname}#note-${btn.getAttribute('data-copy-link')}`, '', true);
-    morphButtonText(btn, '已复制', 1200);
-  }));
-  ws.querySelectorAll('[data-copy-md]').forEach((btn) => btn.addEventListener('click', () => {
-    playStamp();
-    const n = state.notes.find((x) => x.number === Number(btn.getAttribute('data-copy-md')));
-    if (!n) return;
-    const info = analyzeNote(n);
-    copyText(`${info.isTitleless ? '' : '# ' + n.title + '\n\n'}${n.body}`, '', true);
-    morphButtonText(btn, '已复制', 1200);
-  }));
-  ws.querySelectorAll('[data-edit-note]').forEach((btn) => btn.addEventListener('click', () => {
-    const n = state.notes.find((x) => x.number === Number(btn.getAttribute('data-edit-note')));
-    if (n) openComposer(n);
-  }));
-  ws.querySelectorAll('[data-archive-note]').forEach((btn) => btn.addEventListener('click', () => archiveNote(Number(btn.getAttribute('data-archive-note')))));
-  ws.querySelectorAll('[data-submit-append]').forEach((btn) => {
-    const num = Number(btn.getAttribute('data-submit-append'));
-    btn.addEventListener('click', () => submitAppend(num));
     const ta = $(`pane-append-in-${num}`);
     if (ta) ta.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); submitAppend(num); } });
   });
@@ -771,7 +742,108 @@ function renderStack(flipOriginRect = null) {
   state.paneStack.forEach((num) => loadPaneAppends(num));
 }
 
-// Random Shuffle Ritual
+// Single Event-Delegated Wiring on #stackWorkspace
+function setupStackDelegation() {
+  const ws = $('stackWorkspace');
+
+  ws.addEventListener('mouseover', (e) => {
+    const ref = e.target.closest('[data-ref-note]');
+    if (!ref) return;
+    const num = Number(ref.getAttribute('data-ref-note'));
+    const note = state.notes.find((n) => n.number === num);
+    if (!note) return;
+    const info = analyzeNote(note);
+    $('hoverPopTitle').textContent = info.displayTitle;
+    $('hoverPopBody').textContent = info.plain.slice(0, 170);
+    showInertialPopover($('hoverPopover'), e);
+    pulseOpenPaneIfPresent(num);
+    playTick(2200, 0.014);
+  });
+
+  ws.addEventListener('mousemove', (e) => {
+    if (e.target.closest('[data-ref-note]')) moveInertialPopover($('hoverPopover'), e);
+  });
+
+  ws.addEventListener('mouseout', (e) => {
+    if (e.target.closest('[data-ref-note]') && (!e.relatedTarget || !e.relatedTarget.closest('[data-ref-note]'))) {
+      scheduleHidePopover($('hoverPopover'), 140);
+    }
+  });
+
+  ws.addEventListener('mousedown', (e) => {
+    const pane = e.target.closest('.pane');
+    if (!pane) return;
+    const idx = Number(pane.getAttribute('data-pane-idx'));
+    if (state.focusedPaneIdx !== idx) {
+      state.focusedPaneIdx = idx;
+      ws.querySelectorAll('.pane').forEach((p) => p.classList.toggle('focused-pane', Number(p.getAttribute('data-pane-idx')) === idx));
+    }
+  });
+
+  ws.addEventListener('click', (e) => {
+    if (e.target === ws) { closeStack(false); return; }
+
+    const closeBtn = e.target.closest('[data-close-pane]');
+    if (closeBtn) {
+      registerRapidAction();
+      const idx = Number(closeBtn.getAttribute('data-close-pane'));
+      if (idx === 0) closeStack(false);
+      else { playPaperSettle(); state.paneStack = state.paneStack.slice(0, idx); state.focusedPaneIdx = state.paneStack.length - 1; renderStack(null); }
+      return;
+    }
+    const focusSp = e.target.closest('[data-focus-pane]');
+    if (focusSp) { playTick(1500); focusStackedPane(Number(focusSp.getAttribute('data-focus-pane'))); return; }
+
+    const copyLinkBtn = e.target.closest('[data-copy-link]');
+    if (copyLinkBtn) {
+      playStamp();
+      copyText(`${location.origin}${location.pathname}#note-${copyLinkBtn.getAttribute('data-copy-link')}`, '', true);
+      morphButtonText(copyLinkBtn, '已复制', 1200);
+      return;
+    }
+    const copyMdBtn = e.target.closest('[data-copy-md]');
+    if (copyMdBtn) {
+      playStamp();
+      const n = state.notes.find((x) => x.number === Number(copyMdBtn.getAttribute('data-copy-md')));
+      if (n) {
+        const info = analyzeNote(n);
+        copyText(`${info.isTitleless ? '' : '# ' + n.title + '\n\n'}${n.body}`, '', true);
+        morphButtonText(copyMdBtn, '已复制', 1200);
+      }
+      return;
+    }
+    const editBtn = e.target.closest('[data-edit-note]');
+    if (editBtn) {
+      const n = state.notes.find((x) => x.number === Number(editBtn.getAttribute('data-edit-note')));
+      if (n) openComposer(n);
+      return;
+    }
+    const archBtn = e.target.closest('[data-archive-note]');
+    if (archBtn) { archiveNote(Number(archBtn.getAttribute('data-archive-note'))); return; }
+
+    const subAppendBtn = e.target.closest('[data-submit-append]');
+    if (subAppendBtn) { submitAppend(Number(subAppendBtn.getAttribute('data-submit-append'))); return; }
+
+    const tagBtn = e.target.closest('[data-tag]');
+    if (tagBtn) {
+      e.stopPropagation();
+      playTick(1600);
+      state.activeTag = tagBtn.getAttribute('data-tag');
+      closeStack(true);
+      renderAll(true);
+      return;
+    }
+    const refBtn = e.target.closest('[data-ref-note]');
+    if (refBtn) {
+      e.stopPropagation();
+      hideInertialPopoverNow($('hoverPopover'));
+      const pane = refBtn.closest('.pane');
+      const fromIdx = pane ? Number(pane.getAttribute('data-pane-idx')) : 0;
+      openNoteInStack(Number(refBtn.getAttribute('data-ref-note')), fromIdx, null);
+    }
+  });
+}
+
 function runRandomShuffleRitual() {
   if (!state.notes.length) return;
   const btn = $('dockRandomBtn');
@@ -792,19 +864,14 @@ function runRandomShuffleRitual() {
 
   const ghost1 = pool[Math.floor(Math.random() * pool.length)];
   const ghost2 = pool[Math.floor(Math.random() * pool.length)];
-
-  state.paneStack = [ghost1.number];
-  state.focusedPaneIdx = 0;
-  renderStack(null);
   const ws = $('stackWorkspace');
-  let p = ws.querySelector('.pane');
-  if (p) p.classList.add('shuffle-ghost');
+
+  state.paneStack = [ghost1.number]; state.focusedPaneIdx = 0; renderStack(null);
+  let p = ws.querySelector('.pane'); if (p) p.classList.add('shuffle-ghost');
 
   setTimeout(() => {
-    state.paneStack = [ghost2.number];
-    renderStack(null);
-    p = ws.querySelector('.pane');
-    if (p) p.classList.add('shuffle-ghost');
+    state.paneStack = [ghost2.number]; renderStack(null);
+    p = ws.querySelector('.pane'); if (p) p.classList.add('shuffle-ghost');
   }, 75);
 
   setTimeout(() => {
@@ -816,13 +883,7 @@ function runRandomShuffleRitual() {
   }, 155);
 }
 
-/* ============================================
-   SELECTION-AS-CANVAS (> 6 CHARS -> COPY CITATION / QUOTE CARD PNG)
-   ============================================ */
-function hideSelectionChip() {
-  const chip = $('selectionChip');
-  if (chip) chip.classList.remove('visible');
-}
+function hideSelectionChip() { const chip = $('selectionChip'); if (chip) chip.classList.remove('visible'); }
 
 function handleTextSelection() {
   const sel = window.getSelection();
@@ -834,18 +895,15 @@ function handleTextSelection() {
   const article = anchorEl ? anchorEl.closest('[data-selectable-note]') : null;
   if (!article) { hideSelectionChip(); return; }
 
-  const range = sel.getRangeAt(0);
-  const rect = range.getBoundingClientRect();
+  const rect = sel.getRangeAt(0).getBoundingClientRect();
   if (!rect.width && !rect.height) { hideSelectionChip(); return; }
 
   state.selectedQuoteText = text;
   state.selectedQuoteSourceNum = Number(article.getAttribute('data-selectable-note'));
 
   const chip = $('selectionChip');
-  const cx = Math.min(window.innerWidth - 110, Math.max(110, rect.left + rect.width / 2));
-  const cy = Math.max(54, rect.top);
-  chip.style.left = `${cx}px`;
-  chip.style.top = `${cy}px`;
+  chip.style.left = `${Math.min(window.innerWidth - 110, Math.max(110, rect.left + rect.width / 2))}px`;
+  chip.style.top = `${Math.max(54, rect.top)}px`;
   chip.classList.add('visible');
 }
 
@@ -855,10 +913,10 @@ async function loadPaneAppends(noteNum) {
   if (!note || !box) return;
   if (!note.comments && !note._fallbackComments) { box.textContent = '暂无追记。'; return; }
   if (note._fallbackComments) { renderPaneAppends(noteNum, note._fallbackComments); return; }
-  if (state.commentsCache[noteNum]) { renderPaneAppends(noteNum, state.commentsCache[noteNum]); return; }
+  if (state.commentsCache.has(noteNum)) { renderPaneAppends(noteNum, state.commentsCache.get(noteNum)); return; }
   try {
     const comments = await loadIssueComments(noteNum, state.token);
-    state.commentsCache[noteNum] = comments;
+    cacheComments(noteNum, comments);
     renderPaneAppends(noteNum, comments);
   } catch { box.textContent = '加载失败。'; }
 }
@@ -892,11 +950,12 @@ async function submitAppend(noteNum) {
   try {
     const created = await addIssueComment(noteNum, text, state.token);
     ta.value = '';
-    if (!state.commentsCache[noteNum]) state.commentsCache[noteNum] = [];
-    state.commentsCache[noteNum].push(created);
+    const existing = state.commentsCache.get(noteNum) || [];
+    existing.push(created);
+    cacheComments(noteNum, existing);
     const note = state.notes.find((n) => n.number === noteNum);
     if (note) note.comments = (note.comments || 0) + 1;
-    renderPaneAppends(noteNum, state.commentsCache[noteNum]);
+    renderPaneAppends(noteNum, existing);
     renderFeed();
     playStamp();
     showToast('追记已同步');
@@ -909,13 +968,10 @@ async function archiveNote(noteNum) {
     await updateNoteIssue(noteNum, { state: 'closed' }, state.token);
     state.notes = state.notes.filter((n) => n.number !== noteNum);
     state.paneStack = state.paneStack.filter((n) => n !== noteNum);
-    renderStack(null);
-    renderAll(false);
-    showToast('已归档');
+    renderStack(null); renderAll(false); showToast('已归档');
   } catch { showToast('归档失败'); }
 }
 
-// Cmd+K
 function openCmdk() { playTick(1750); $('cmdkOverlay').classList.add('open'); $('cmdkInput').value = state.searchQuery; renderCmdkBody(); setTimeout(() => $('cmdkInput').focus(), 40); }
 function closeCmdk() { $('cmdkOverlay').classList.remove('open'); }
 
@@ -948,13 +1004,8 @@ function copyBundle(list, silent = false) {
   copyText(md, `已复制 ${list.length} 条 Markdown`, silent);
 }
 
-// Composer
 function openComposer(noteToEdit = null, prefillBody = null) {
-  if (!state.token) {
-    if (prefillBody) storageSet('draft_body', prefillBody);
-    openAuthModal();
-    return;
-  }
+  if (!state.token) { if (prefillBody) storageSet('draft_body', prefillBody); openAuthModal(); return; }
   playPaperLift();
   state.editingNoteNumber = noteToEdit ? noteToEdit.number : null;
   if (noteToEdit) {
@@ -977,26 +1028,11 @@ function openComposer(noteToEdit = null, prefillBody = null) {
   $('composerDrawer').classList.add('open');
   $('composerDrawer').setAttribute('aria-hidden', 'false');
   document.body.classList.add('composer-open');
-  setTimeout(() => {
-    const ta = $('composerContent');
-    ta.focus();
-    ta.selectionStart = ta.selectionEnd = ta.value.length;
-  }, 140);
+  setTimeout(() => { const ta = $('composerContent'); ta.focus(); ta.selectionStart = ta.selectionEnd = ta.value.length; }, 140);
 }
 
-function closeComposer() {
-  $('composerDrawer').classList.remove('open');
-  $('composerDrawer').setAttribute('aria-hidden', 'true');
-  document.body.classList.remove('composer-open');
-}
-
-function saveDraftLocally() {
-  if (state.editingNoteNumber) return;
-  storageSet('draft_title', $('composerTitle').value);
-  storageSet('draft_body', $('composerContent').value);
-  storageSet('draft_tags', $('composerTags').value);
-  $('draftStatus').textContent = '草稿已保存';
-}
+function closeComposer() { $('composerDrawer').classList.remove('open'); $('composerDrawer').setAttribute('aria-hidden', 'true'); document.body.classList.remove('composer-open'); }
+function saveDraftLocally() { if (state.editingNoteNumber) return; storageSet('draft_title', $('composerTitle').value); storageSet('draft_body', $('composerContent').value); storageSet('draft_tags', $('composerTags').value); $('draftStatus').textContent = '草稿已保存'; }
 
 async function publishNote() {
   const body = $('composerContent').value.trim();
@@ -1011,16 +1047,14 @@ async function publishNote() {
       const updated = await updateNoteIssue(state.editingNoteNumber, { title, body, labels }, state.token);
       const i = state.notes.findIndex((n) => n.number === updated.number);
       if (i !== -1) state.notes[i] = updated;
-      playStamp();
-      showToast('已同步');
+      playStamp(); showToast('已同步');
       if (state.paneStack.includes(updated.number)) renderStack(null);
       renderAll(false);
     } else {
       const created = await createNoteIssue({ title, body, labels }, state.token);
       state.notes.unshift(created);
       storageRemove('draft_title'); storageRemove('draft_body'); storageRemove('draft_tags');
-      playStamp();
-      showToast('已发布');
+      playStamp(); showToast('已发布');
       renderAll(false, created.number);
     }
     closeComposer();
@@ -1035,9 +1069,7 @@ async function handleImageUpload(file) {
     const rawUrl = await uploadImageToRepo(file, state.token);
     const ta = $('composerContent'); const pos = ta.selectionStart || ta.value.length;
     ta.value = ta.value.slice(0, pos) + `\n![image](${rawUrl})\n` + ta.value.slice(pos);
-    saveDraftLocally();
-    playStamp();
-    showToast('图片已插入');
+    saveDraftLocally(); playStamp(); showToast('图片已插入');
   } catch { showToast('上传失败'); }
 }
 
@@ -1050,9 +1082,7 @@ function applyWriterMode(token, animateUnlock = false) {
   $('clearTokenBtn').style.display = active ? 'inline-flex' : 'none';
   if (active && animateUnlock) {
     const authBtn = $('dockAuthBtn');
-    authBtn.classList.remove('unlock-pop');
-    void authBtn.offsetWidth;
-    authBtn.classList.add('unlock-pop');
+    authBtn.classList.remove('unlock-pop'); void authBtn.offsetWidth; authBtn.classList.add('unlock-pop');
     setTimeout(() => authBtn.classList.remove('unlock-pop'), 450);
   }
 }
@@ -1065,11 +1095,8 @@ async function handleVerifyToken() {
   const btn = $('saveTokenBtn'); btn.disabled = true; btn.textContent = '验证中…';
   try {
     await verifyGithubToken(val);
-    storageSet('gh_writer_token', val);
-    applyWriterMode(val, true);
-    $('authModal').classList.remove('open');
-    playRatchetClick();
-    showToast('已解锁直写');
+    storageSet('gh_writer_token', val); applyWriterMode(val, true);
+    $('authModal').classList.remove('open'); playRatchetClick(); showToast('已解锁直写');
   } catch { showToast('Token 无效'); }
   finally { btn.disabled = false; btn.textContent = '解锁'; }
 }
@@ -1080,31 +1107,30 @@ async function handleSaveNow() {
   const btn = $('saveNowBtn'); btn.disabled = true; btn.textContent = '保存中…';
   try {
     await updateRepoDescription(text, state.token);
-    $('nowStatusText').textContent = text;
-    $('nowModal').classList.remove('open');
-    playStamp();
-    showToast('状态已更新');
+    $('nowStatusText').textContent = text; $('nowModal').classList.remove('open'); playStamp(); showToast('状态已更新');
   } catch { showToast('更新失败'); }
   finally { btn.disabled = false; btn.textContent = '保存'; }
 }
 
-function handleHashDeepLink() {
-  const m = location.hash.match(/^#note-(\d+)$/);
-  if (m) openNoteInStack(Number(m[1]), -1, null);
+function handleHashDeepLink() { const m = location.hash.match(/^#note-(\d+)$/); if (m) openNoteInStack(Number(m[1]), -1, null); }
+
+function closeQuoteModal() {
+  $('quoteCardModal').classList.remove('open');
+  setTimeout(revokeQuoteBlob, 220);
 }
 
 function bindEvents() {
   initPopoverSafeTriangle($('hoverPopover'));
+  setupFeedDelegation();
+  setupStackDelegation();
 
   $('homeResetBtn').addEventListener('click', () => {
-    registerRapidAction();
-    playSegmentDetent(0);
+    registerRapidAction(); playSegmentDetent(0);
     state.maturityFilter = 'all'; state.activeTag = null; state.searchQuery = ''; state.monographMode = false;
     const firstSeg = $('dockSegment').querySelector('[data-maturity="all"]');
     $('dockSegment').querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === firstSeg));
     moveSegIndicator($('dockSegment'), $('segIndicator'), firstSeg, false);
-    closeStack(false);
-    renderAll(true);
+    closeStack(false); renderAll(true);
   });
 
   $('dockSegment').querySelectorAll('.seg-btn').forEach((btn) => {
@@ -1112,14 +1138,11 @@ function bindEvents() {
       const val = btn.getAttribute('data-maturity');
       const step = Number(btn.getAttribute('data-step') || 0);
       if (state.maturityFilter === val && !state.monographMode) return;
-      registerRapidAction();
-      playSegmentDetent(step);
-      state.maturityFilter = val;
-      state.monographMode = false;
+      registerRapidAction(); playSegmentDetent(step);
+      state.maturityFilter = val; state.monographMode = false;
       $('dockSegment').querySelectorAll('.seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
       moveSegIndicator($('dockSegment'), $('segIndicator'), btn, false);
-      closeStack(true);
-      renderAll(true);
+      closeStack(true); renderAll(true);
     });
   });
 
@@ -1135,16 +1158,13 @@ function bindEvents() {
   });
   $('dockSoundBtn').addEventListener('click', () => {
     const next = !isSoundEnabled();
-    setSoundEnabled(next);
-    storageSet('notes_sound', next ? '1' : '0');
-    updateSoundButtonUI();
+    setSoundEnabled(next); storageSet('notes_sound', next ? '1' : '0'); updateSoundButtonUI();
     if (next) playRatchetClick();
     showToast(next ? '触觉微音效已开启' : '已静音');
   });
   $('dockAuthBtn').addEventListener('click', openAuthModal);
   $('dockWriteBtn').addEventListener('click', () => openComposer(null));
 
-  // Selection-as-Canvas actions
   document.addEventListener('mouseup', () => setTimeout(handleTextSelection, 10));
   document.addEventListener('mousedown', (e) => { if (!e.target.closest('#selectionChip')) hideSelectionChip(); });
 
@@ -1153,59 +1173,41 @@ function bindEvents() {
     const srcNote = state.notes.find((n) => n.number === state.selectedQuoteSourceNum);
     const title = srcNote ? analyzeNote(srcNote).displayTitle : `Note #${state.selectedQuoteSourceNum}`;
     const url = `${location.origin}${location.pathname}#note-${state.selectedQuoteSourceNum}`;
-    const citation = `> ${state.selectedQuoteText}\n\n— [${title}](${url})`;
-    copyText(citation, '', true);
+    copyText(`> ${state.selectedQuoteText}\n\n— [${title}](${url})`, '', true);
     morphButtonText(e.currentTarget, '已复制', 700);
-    setTimeout(() => {
-      hideSelectionChip();
-      window.getSelection().removeAllRanges();
-    }, 620);
+    setTimeout(() => { hideSelectionChip(); window.getSelection().removeAllRanges(); }, 620);
   });
 
-  $('selCardBtn').addEventListener('click', () => {
+  $('selCardBtn').addEventListener('click', async () => {
     playStamp();
+    revokeQuoteBlob();
     const srcNote = state.notes.find((n) => n.number === state.selectedQuoteSourceNum);
     const title = srcNote ? analyzeNote(srcNote).displayTitle : 'Notes';
     const dateStr = srcNote ? formatDate(srcNote.created_at) : formatDate(new Date().toISOString());
-    const dataUrl = renderQuoteCardDataUrl(state.selectedQuoteText, title, dateStr);
-    $('quoteCardImg').src = dataUrl;
-    $('downloadQuoteCardBtn').href = dataUrl;
+    const blobUrl = await renderQuoteCardBlobUrl(state.selectedQuoteText, title, dateStr);
+    state.activeQuoteBlobUrl = blobUrl;
+    $('quoteCardImg').src = blobUrl;
+    $('downloadQuoteCardBtn').href = blobUrl;
     $('downloadQuoteCardBtn').download = `note-${state.selectedQuoteSourceNum || 'excerpt'}.png`;
     $('quoteCardModal').classList.add('open');
     hideSelectionChip();
     window.getSelection().removeAllRanges();
   });
 
-  $('closeQuoteCardBtn').addEventListener('click', () => $('quoteCardModal').classList.remove('open'));
-  $('quoteCardModal').addEventListener('click', (e) => { if (e.target === $('quoteCardModal')) $('quoteCardModal').classList.remove('open'); });
+  $('closeQuoteCardBtn').addEventListener('click', closeQuoteModal);
+  $('quoteCardModal').addEventListener('click', (e) => { if (e.target === $('quoteCardModal')) closeQuoteModal(); });
   $('quoteToNoteBtn').addEventListener('click', () => {
-    $('quoteCardModal').classList.remove('open');
-    const prefill = `> ${state.selectedQuoteText}\n\n（引自 #${state.selectedQuoteSourceNum}）\n\n`;
-    openComposer(null, prefill);
+    closeQuoteModal();
+    openComposer(null, `> ${state.selectedQuoteText}\n\n（引自 #${state.selectedQuoteSourceNum}）\n\n`);
   });
 
-  // Mercury reading tracker on main scroll
-  let pageScrollRaf = null;
-  window.addEventListener('scroll', () => {
-    if (pageScrollRaf) return;
-    pageScrollRaf = requestAnimationFrame(() => {
-      updateMercuryTracker();
-      pageScrollRaf = null;
-    });
-  }, { passive: true });
-
-  // Occlusion shadow scroll listener
   let scrollRaf = null;
   $('stackWorkspace').addEventListener('scroll', () => {
     hideSelectionChip();
     if (scrollRaf) return;
-    scrollRaf = requestAnimationFrame(() => {
-      updateOcclusionShadows($('stackWorkspace'));
-      scrollRaf = null;
-    });
-  });
+    scrollRaf = requestAnimationFrame(() => { updateOcclusionShadows($('stackWorkspace')); scrollRaf = null; });
+  }, { passive: true });
   $('stackBackdrop').addEventListener('click', () => closeStack(false));
-  $('stackWorkspace').addEventListener('click', (e) => { if (e.target === $('stackWorkspace')) closeStack(false); });
 
   $('cmdkCloseBtn').addEventListener('click', closeCmdk);
   $('cmdkOverlay').addEventListener('click', (e) => { if (e.target === $('cmdkOverlay')) closeCmdk(); });
@@ -1219,9 +1221,7 @@ function bindEvents() {
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); publishNote(); return; }
     if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.length === 1) playKeystroke();
   });
-  $('composerTitle').addEventListener('keydown', (e) => {
-    if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.length === 1) playKeystroke();
-  });
+  $('composerTitle').addEventListener('keydown', (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.length === 1) playKeystroke(); });
   $('composerContent').addEventListener('paste', (e) => {
     const items = e.clipboardData && e.clipboardData.items;
     if (!items) return;
@@ -1241,56 +1241,31 @@ function bindEvents() {
     const typing = tag === 'INPUT' || tag === 'TEXTAREA';
 
     if (e.key === 'Escape') {
-      registerRapidAction();
-      flashKeycapHUD($('keycapHud'), 'ESC');
-      closeCmdk(); closeComposer(); hideSelectionChip();
-      $('authModal').classList.remove('open');
-      $('nowModal').classList.remove('open');
-      $('quoteCardModal').classList.remove('open');
+      registerRapidAction(); flashKeycapHUD($('keycapHud'), 'ESC');
+      closeCmdk(); closeComposer(); hideSelectionChip(); closeQuoteModal();
+      $('authModal').classList.remove('open'); $('nowModal').classList.remove('open');
       if (state.paneStack.length === 1) closeStack(false);
       else if (state.paneStack.length > 1) {
-        playPaperSettle();
-        state.paneStack.pop();
+        playPaperSettle(); state.paneStack.pop();
         state.focusedPaneIdx = Math.min(state.focusedPaneIdx, state.paneStack.length - 1);
         renderStack(null);
       }
       return;
     }
-
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-      e.preventDefault();
-      flashKeycapHUD($('keycapHud'), '⌘K');
-      openCmdk();
-      return;
-    }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); flashKeycapHUD($('keycapHud'), '⌘K'); openCmdk(); return; }
     if (typing) return;
 
-    // Spine Snap Navigation with Left/Right Arrow Keys when multiple panes open
     if (state.paneStack.length > 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       e.preventDefault();
       const delta = e.key === 'ArrowLeft' ? -1 : 1;
       const nextIdx = Math.max(0, Math.min(state.paneStack.length - 1, state.focusedPaneIdx + delta));
       flashKeycapHUD($('keycapHud'), e.key === 'ArrowLeft' ? '←' : '→');
-      if (nextIdx !== state.focusedPaneIdx) {
-        playTick(e.key === 'ArrowLeft' ? 1420 : 1680, 0.024);
-        focusStackedPane(nextIdx);
-      }
+      if (nextIdx !== state.focusedPaneIdx) { playTick(e.key === 'ArrowLeft' ? 1420 : 1680, 0.024); focusStackedPane(nextIdx); }
       return;
     }
-
-    if (e.key === '/') {
-      e.preventDefault();
-      flashKeycapHUD($('keycapHud'), '/');
-      openCmdk();
-    } else if (e.key.toLowerCase() === 'n' && state.token) {
-      e.preventDefault();
-      flashKeycapHUD($('keycapHud'), 'N');
-      openComposer(null);
-    } else if (e.shiftKey && e.key.toLowerCase() === 'w') {
-      e.preventDefault();
-      flashKeycapHUD($('keycapHud'), '⇧W');
-      openAuthModal();
-    }
+    if (e.key === '/') { e.preventDefault(); flashKeycapHUD($('keycapHud'), '/'); openCmdk(); }
+    else if (e.key.toLowerCase() === 'n' && state.token) { e.preventDefault(); flashKeycapHUD($('keycapHud'), 'N'); openComposer(null); }
+    else if (e.shiftKey && e.key.toLowerCase() === 'w') { e.preventDefault(); flashKeycapHUD($('keycapHud'), '⇧W'); openAuthModal(); }
   });
 
   window.addEventListener('resize', () => {
@@ -1302,7 +1277,7 @@ function bindEvents() {
 }
 
 // Boot
-redrawDotGrid = initInteractiveDotGrid($('dotGridCanvas'));
+initPenSpotlight($('penSpotlight'));
 initTheme();
 initSound();
 applyWriterMode(storageGet('gh_writer_token', ''));

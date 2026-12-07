@@ -1,9 +1,8 @@
-// Physics Engine: Idle-Sleeping Dot Grid, Frequency-Aware Springs, Safe-Triangle Popover, Quote Card PNG & FLIP
+// Memory-Optimized Physics Engine (Zero Full-Screen Canvas, Cached Layout Rects, Blob Quote Cards)
 export function prefersReducedMotion() {
   return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
 
-// Frequency-aware cadence tracker (compresses durations to 120ms during rapid repeated inputs)
 let lastRapidAt = 0;
 let cadenceResetTimer = null;
 
@@ -13,9 +12,7 @@ export function registerRapidAction() {
   lastRapidAt = now;
   document.documentElement.classList.toggle('fast-cadence', isRapid);
   clearTimeout(cadenceResetTimer);
-  cadenceResetTimer = setTimeout(() => {
-    document.documentElement.classList.remove('fast-cadence');
-  }, 1550);
+  cadenceResetTimer = setTimeout(() => document.documentElement.classList.remove('fast-cadence'), 1550);
   return isRapid;
 }
 
@@ -35,135 +32,43 @@ export function stepSpring(s, dt) {
   return Math.abs(s.value - s.target) > 0.08 || Math.abs(s.velocity) > 0.08;
 }
 
-// 0. Interactive Magnetic Pen-Tip Dot Grid with 2.5s Idle Sleep & Reduced-Motion Respect
-export function initInteractiveDotGrid(canvas) {
-  if (!canvas) return () => {};
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return () => {};
-
-  const SPACING = 24;
-  const RADIUS = 115;
-  let width = 0, height = 0, dpr = 1;
-  let mouseX = -9999, mouseY = -9999;
-  let smoothX = -9999, smoothY = -9999;
-  let lastRawX = -9999, lastRawY = -9999;
-  let spotStrength = 0;
-  let spotTarget = 0;
+// 0. Zero-Canvas Lightweight Pen-Tip Spotlight (220px GPU div, 2.5s idle sleep, ~0 MB VRAM)
+export function initPenSpotlight(spotEl) {
+  if (!spotEl) return;
+  let lastX = -9999, lastY = -9999;
   let idleTimer = null;
   let rafId = null;
-
-  function resize() {
-    dpr = Math.min(2, window.devicePixelRatio || 1);
-    width = window.innerWidth;
-    height = window.innerHeight;
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
-    canvas.style.width = `${width}px`;
-    canvas.style.height = `${height}px`;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawFrame();
-  }
-
-  function drawFrame() {
-    ctx.clearRect(0, 0, width, height);
-    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    const baseRgb = isDark ? '255,255,255' : '17,17,17';
-    const baseAlpha = isDark ? 0.07 : 0.075;
-    const cx = width * 0.5;
-    const cy = height * 0.34;
-    const rx = width * 0.62;
-    const ry = height * 0.68;
-    const reduced = prefersReducedMotion();
-
-    for (let y = SPACING * 0.5; y < height; y += SPACING) {
-      for (let x = SPACING * 0.5; x < width; x += SPACING) {
-        const vx = (x - cx) / rx;
-        const vy = (y - cy) / ry;
-        const vig = Math.max(0, 1 - (vx * vx + vy * vy) * 0.85);
-        if (vig <= 0.02) continue;
-
-        let drawX = x;
-        let drawY = y;
-        let dotR = 0.95;
-        let alpha = baseAlpha * vig;
-
-        if (!reduced && spotStrength > 0.01) {
-          const dx = smoothX - x;
-          const dy = smoothY - y;
-          const dist = Math.hypot(dx, dy);
-          if (dist < RADIUS) {
-            const inf = Math.pow(1 - dist / RADIUS, 1.8) * spotStrength;
-            const pull = inf * 1.9;
-            if (dist > 0.5) {
-              drawX += (dx / dist) * pull;
-              drawY += (dy / dist) * pull;
-            }
-            dotR = 0.95 + inf * 0.95;
-            alpha = Math.min(isDark ? 0.36 : 0.28, alpha + inf * (isDark ? 0.26 : 0.18));
-          }
-        }
-
-        ctx.fillStyle = `rgba(${baseRgb}, ${alpha.toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(drawX, drawY, dotR, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-  }
-
-  function startLoop() {
-    if (rafId) return;
-    const loop = () => {
-      const dx = mouseX - smoothX;
-      const dy = mouseY - smoothY;
-      smoothX += dx * 0.22;
-      smoothY += dy * 0.22;
-      const ds = spotTarget - spotStrength;
-      spotStrength += ds * (spotTarget > spotStrength ? 0.18 : 0.06);
-      drawFrame();
-      if (Math.abs(dx) > 0.3 || Math.abs(dy) > 0.3 || Math.abs(ds) > 0.008) {
-        rafId = requestAnimationFrame(loop);
-      } else {
-        spotStrength = spotTarget;
-        drawFrame();
-        rafId = null;
-      }
-    };
-    rafId = requestAnimationFrame(loop);
-  }
+  let pendingX = 0, pendingY = 0;
 
   window.addEventListener('mousemove', (e) => {
     if (prefersReducedMotion()) return;
-    if (Math.hypot(e.clientX - lastRawX, e.clientY - lastRawY) < 2) return;
-    lastRawX = e.clientX;
-    lastRawY = e.clientY;
-    if (spotStrength < 0.02) {
-      smoothX = e.clientX;
-      smoothY = e.clientY;
+    if (Math.hypot(e.clientX - lastX, e.clientY - lastY) < 2) return;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    pendingX = e.clientX;
+    pendingY = e.clientY;
+    if (!spotEl.classList.contains('awake')) spotEl.classList.add('awake');
+
+    if (!rafId) {
+      rafId = requestAnimationFrame(() => {
+        spotEl.style.transform = `translate3d(${pendingX}px, ${pendingY}px, 0)`;
+        // Keep the 24px dot pattern phase-locked to the viewport grid
+        spotEl.style.backgroundPosition = `${-(pendingX - 110) % 24}px ${-(pendingY - 110) % 24}px`;
+        rafId = null;
+      });
     }
-    mouseX = e.clientX;
-    mouseY = e.clientY;
-    spotTarget = 1;
+
     clearTimeout(idleTimer);
-    idleTimer = setTimeout(() => {
-      spotTarget = 0;
-      startLoop();
-    }, 2500);
-    startLoop();
+    idleTimer = setTimeout(() => spotEl.classList.remove('awake'), 2500);
   }, { passive: true });
 
   document.addEventListener('mouseleave', () => {
     clearTimeout(idleTimer);
-    spotTarget = 0;
-    startLoop();
+    spotEl.classList.remove('awake');
   });
-
-  window.addEventListener('resize', resize);
-  resize();
-  return drawFrame;
 }
 
-// 1. Segmented Dock Capsule Spring (Frequency-Aware)
+// 1. Segmented Dock Capsule Spring
 const segX = createSpring(2, 360, 29);
 const segW = createSpring(48, 360, 29);
 let segRaf = null;
@@ -212,10 +117,8 @@ let plateInit = false;
 
 export function glideHoverPlate(wrapEl, plateEl, rowEl) {
   if (!wrapEl || !plateEl || !rowEl) return;
-  const wRect = wrapEl.getBoundingClientRect();
-  const rRect = rowEl.getBoundingClientRect();
-  const targetY = rRect.top - wRect.top;
-  const targetH = rRect.height;
+  const targetY = rowEl.offsetTop;
+  const targetH = rowEl.offsetHeight;
 
   if (!plateInit || prefersReducedMotion()) {
     plateY.value = plateY.target = targetY;
@@ -251,32 +154,42 @@ export function hideHoverPlate(plateEl) {
   plateInit = false;
 }
 
-// 3. Dock Icon Proximity Magnification
+// 3. Dock Icon Proximity Magnification (Caches button centers on mouseenter -> ZERO layout thrash)
 export function initDockPhysics(iconsBox) {
   if (!iconsBox) return;
+  let cachedButtons = [];
+
+  function cacheCenters() {
+    cachedButtons = Array.from(iconsBox.querySelectorAll('.dock-btn'))
+      .filter((b) => b.style.display !== 'none')
+      .map((btn) => {
+        const r = btn.getBoundingClientRect();
+        return { btn, cx: r.left + r.width / 2 };
+      });
+  }
+
+  iconsBox.addEventListener('mouseenter', cacheCenters);
   iconsBox.addEventListener('mousemove', (e) => {
     if (prefersReducedMotion()) return;
-    iconsBox.querySelectorAll('.dock-btn').forEach((btn) => {
-      if (btn.style.display === 'none') return;
-      const rect = btn.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
+    if (!cachedButtons.length) cacheCenters();
+    for (let i = 0; i < cachedButtons.length; i++) {
+      const { btn, cx } = cachedButtons[i];
       const dist = Math.abs(e.clientX - cx);
-      const influence = Math.max(0, 1 - dist / 90);
-      const scale = 1 + influence * 0.14;
-      const lift = -influence * 3;
-      btn.style.setProperty('--dock-hover-y', `${lift.toFixed(2)}px`);
-      btn.style.setProperty('--dock-hover-s', scale.toFixed(3));
-    });
+      const inf = Math.max(0, 1 - dist / 90);
+      btn.style.setProperty('--dock-hover-y', `${(-inf * 3).toFixed(2)}px`);
+      btn.style.setProperty('--dock-hover-s', (1 + inf * 0.14).toFixed(3));
+    }
   });
   iconsBox.addEventListener('mouseleave', () => {
-    iconsBox.querySelectorAll('.dock-btn').forEach((btn) => {
-      btn.style.setProperty('--dock-hover-y', '0px');
-      btn.style.setProperty('--dock-hover-s', '1');
-    });
+    for (let i = 0; i < cachedButtons.length; i++) {
+      cachedButtons[i].btn.style.setProperty('--dock-hover-y', '0px');
+      cachedButtons[i].btn.style.setProperty('--dock-hover-s', '1');
+    }
+    cachedButtons = [];
   });
 }
 
-// 4. FLIP Shared-Element Morph (Asymmetric enter/exit + Frequency-aware)
+// 4. FLIP Shared-Element Morph
 export function flipOpenPane(paneEl, originRect) {
   if (!paneEl || !originRect || prefersReducedMotion()) return;
   const targetRect = paneEl.getBoundingClientRect();
@@ -308,7 +221,6 @@ export function flipClosePane(paneEl, originRect, onDone) {
   const dy = originRect.top - curRect.top;
   const sx = Math.max(0.45, Math.min(1.05, originRect.width / curRect.width));
   const sy = Math.max(0.18, Math.min(0.85, originRect.height / curRect.height));
-  // Exit is ~30% faster than enter (Emil Kowalski)
   const dur = isFastCadence() ? 110 : 230;
 
   paneEl.style.transition = `transform ${dur}ms cubic-bezier(0.22, 1, 0.36, 1), opacity ${Math.round(dur * 0.85)}ms ease`;
@@ -321,27 +233,21 @@ export function animateListFlipInsert(streamEl, newEntryId) {
   if (!streamEl || prefersReducedMotion()) return;
   const newEl = document.getElementById(newEntryId);
   if (!newEl) return;
-  const shiftH = newEl.getBoundingClientRect().height + 4;
+  const shiftH = newEl.offsetHeight + 4;
 
   newEl.style.transition = 'none';
   newEl.style.opacity = '0';
   newEl.style.transform = 'translate3d(0, -14px, 0) scale(0.985)';
 
   const siblings = Array.from(streamEl.children).filter((c) => c !== newEl);
-  siblings.forEach((el) => {
-    el.style.transition = 'none';
-    el.style.transform = `translate3d(0, -${shiftH}px, 0)`;
-  });
+  siblings.forEach((el) => { el.style.transition = 'none'; el.style.transform = `translate3d(0, -${shiftH}px, 0)`; });
   streamEl.getBoundingClientRect();
 
   requestAnimationFrame(() => {
     newEl.style.transition = 'transform 0.44s cubic-bezier(0.19, 1, 0.22, 1), opacity 0.32s ease';
     newEl.style.opacity = '1';
     newEl.style.transform = 'translate3d(0, 0, 0) scale(1)';
-    siblings.forEach((el) => {
-      el.style.transition = 'transform 0.44s cubic-bezier(0.19, 1, 0.22, 1)';
-      el.style.transform = 'translate3d(0, 0, 0)';
-    });
+    siblings.forEach((el) => { el.style.transition = 'transform 0.44s cubic-bezier(0.19, 1, 0.22, 1)'; el.style.transform = 'translate3d(0, 0, 0)'; });
     setTimeout(() => {
       newEl.style.transition = ''; newEl.style.transform = '';
       siblings.forEach((el) => { el.style.transition = ''; el.style.transform = ''; });
@@ -358,23 +264,15 @@ export function updateOcclusionShadows(workspaceEl) {
   const total = panes.length;
 
   panes.forEach((pane, idx) => {
-    if (idx === 0) {
-      pane.style.setProperty('--occ', '0');
-    } else {
-      const prev = rects[idx - 1];
-      const cur = rects[idx];
-      const overlap = Math.max(0, Math.min(1, 1 - (cur.left - prev.left) / Math.max(1, prev.width)));
-      pane.style.setProperty('--occ', overlap.toFixed(3));
+    if (idx === 0) pane.style.setProperty('--occ', '0');
+    else {
+      const prev = rects[idx - 1], cur = rects[idx];
+      pane.style.setProperty('--occ', Math.max(0, Math.min(1, 1 - (cur.left - prev.left) / Math.max(1, prev.width))).toFixed(3));
     }
-    const depthFromTop = total - 1 - idx;
-    const depthScale = Math.max(0.955, 1 - depthFromTop * 0.015);
-    pane.style.setProperty('--depth-scale', depthScale.toFixed(4));
-
+    pane.style.setProperty('--depth-scale', Math.max(0.955, 1 - (total - 1 - idx) * 0.015).toFixed(4));
     if (idx < total - 1) {
-      const cur = rects[idx];
-      const next = rects[idx + 1];
-      const covered = Math.max(0, Math.min(1, 1 - (next.left - cur.left) / Math.max(1, cur.width)));
-      pane.style.setProperty('--under-dim', covered.toFixed(3));
+      const cur = rects[idx], next = rects[idx + 1];
+      pane.style.setProperty('--under-dim', Math.max(0, Math.min(1, 1 - (next.left - cur.left) / Math.max(1, cur.width))).toFixed(3));
     } else {
       pane.style.setProperty('--under-dim', '0');
     }
@@ -390,10 +288,7 @@ export function attachFlickToDismiss(paneEl, handleEls, onDismiss) {
     if (!handle) return;
     handle.addEventListener('pointerdown', (e) => {
       if (e.target.closest('button')) return;
-      dragging = true;
-      startX = e.clientX;
-      startTime = performance.now();
-      curDx = 0;
+      dragging = true; startX = e.clientX; startTime = performance.now(); curDx = 0;
       paneEl.style.transition = 'none';
       handle.setPointerCapture(e.pointerId);
     });
@@ -410,8 +305,7 @@ export function attachFlickToDismiss(paneEl, handleEls, onDismiss) {
       if (!dragging) return;
       dragging = false;
       try { handle.releasePointerCapture(e.pointerId); } catch {}
-      const elapsed = Math.max(16, performance.now() - startTime);
-      const velocity = curDx / elapsed;
+      const velocity = curDx / Math.max(16, performance.now() - startTime);
       if (curDx > 125 || velocity > 0.62) {
         paneEl.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease';
         paneEl.style.transform = `translate3d(${Math.max(420, window.innerWidth * 0.55)}px, 0, 0) rotate(3deg)`;
@@ -419,8 +313,7 @@ export function attachFlickToDismiss(paneEl, handleEls, onDismiss) {
         setTimeout(() => onDismiss(), 190);
       } else {
         paneEl.style.transition = 'transform 0.34s cubic-bezier(0.19, 1, 0.22, 1), opacity 0.22s ease';
-        paneEl.style.transform = '';
-        paneEl.style.opacity = '1';
+        paneEl.style.transform = ''; paneEl.style.opacity = '1';
         setTimeout(() => { paneEl.style.transition = ''; }, 350);
       }
     };
@@ -433,11 +326,7 @@ export function attachFlickToDismiss(paneEl, handleEls, onDismiss) {
 const tiltRot = createSpring(0, 260, 22);
 const popX = createSpring(0, 320, 28);
 const popY = createSpring(0, 320, 28);
-let popRaf = null;
-let popLastMouseX = null;
-let popElRef = null;
-let popHideTimer = null;
-let popInsidePopover = false;
+let popRaf = null, popLastMouseX = null, popElRef = null, popHideTimer = null, popInsidePopover = false;
 
 function runPopLoop() {
   if (popRaf || !popElRef) return;
@@ -458,14 +347,8 @@ function runPopLoop() {
 
 export function initPopoverSafeTriangle(popEl) {
   if (!popEl) return;
-  popEl.addEventListener('mouseenter', () => {
-    popInsidePopover = true;
-    clearTimeout(popHideTimer);
-  });
-  popEl.addEventListener('mouseleave', () => {
-    popInsidePopover = false;
-    scheduleHidePopover(popEl, 110);
-  });
+  popEl.addEventListener('mouseenter', () => { popInsidePopover = true; clearTimeout(popHideTimer); });
+  popEl.addEventListener('mouseleave', () => { popInsidePopover = false; scheduleHidePopover(popEl, 110); });
 }
 
 export function showInertialPopover(popEl, event) {
@@ -477,8 +360,7 @@ export function showInertialPopover(popEl, event) {
   popY.value = popY.target = y;
   tiltRot.value = tiltRot.target = 0;
   popLastMouseX = event.clientX;
-  popEl.style.left = '0px';
-  popEl.style.top = '0px';
+  popEl.style.left = '0px'; popEl.style.top = '0px';
   popEl.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(0deg)`;
   popEl.classList.add('visible');
 }
@@ -490,8 +372,7 @@ export function moveInertialPopover(popEl, event) {
   const y = event.clientY + 150 > window.innerHeight ? Math.max(12, event.clientY - 134) : event.clientY + 14;
   const vx = popLastMouseX === null ? 0 : event.clientX - popLastMouseX;
   popLastMouseX = event.clientX;
-  popX.target = x;
-  popY.target = y;
+  popX.target = x; popY.target = y;
   tiltRot.target = Math.max(-2.4, Math.min(2.4, vx * 0.2));
   runPopLoop();
 }
@@ -499,10 +380,7 @@ export function moveInertialPopover(popEl, event) {
 export function scheduleHidePopover(popEl, delay = 140) {
   clearTimeout(popHideTimer);
   popHideTimer = setTimeout(() => {
-    if (!popInsidePopover && popEl) {
-      popEl.classList.remove('visible');
-      popLastMouseX = null;
-    }
+    if (!popInsidePopover && popEl) { popEl.classList.remove('visible'); popLastMouseX = null; }
   }, delay);
 }
 
@@ -515,29 +393,23 @@ export function hideInertialPopoverNow(popEl) {
 
 // 7. View Transition Circular Reveal
 export function transitionThemeFromPoint(anchorEl, applyThemeFn) {
-  if (!document.startViewTransition || !anchorEl || prefersReducedMotion()) {
-    applyThemeFn();
-    return;
-  }
+  if (!document.startViewTransition || !anchorEl || prefersReducedMotion()) { applyThemeFn(); return; }
   const rect = anchorEl.getBoundingClientRect();
   const x = rect.left + rect.width / 2;
   const y = rect.top + rect.height / 2;
   const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-
   try {
-    const transition = document.startViewTransition(() => applyThemeFn());
-    transition.ready.then(() => {
+    const t = document.startViewTransition(() => applyThemeFn());
+    t.ready.then(() => {
       document.documentElement.animate(
         { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`] },
         { duration: 460, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' }
       );
     }).catch(() => {});
-  } catch {
-    applyThemeFn();
-  }
+  } catch { applyThemeFn(); }
 }
 
-// 8. In-Place Blur + Scale Morphing Feedback (1.2s)
+// 8. In-Place Blur + Scale Morphing Feedback
 export function morphButtonText(btn, nextLabel = '已复制', restoreMs = 1200) {
   if (!btn) return;
   const orig = btn.getAttribute('data-orig-html') || btn.innerHTML;
@@ -546,17 +418,10 @@ export function morphButtonText(btn, nextLabel = '已复制', restoreMs = 1200) 
 
   const checkSvg = `<svg class="morph-check" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.6 6.4 11.8 13 4.6"/></svg>`;
   btn.classList.add('morphing');
-  setTimeout(() => {
-    btn.innerHTML = `<span style="display:inline-flex;align-items:center;gap:3px;">${checkSvg}${nextLabel}</span>`;
-    btn.classList.remove('morphing');
-  }, 95);
-
+  setTimeout(() => { btn.innerHTML = `<span style="display:inline-flex;align-items:center;gap:3px;">${checkSvg}${nextLabel}</span>`; btn.classList.remove('morphing'); }, 95);
   btn._morphTimer = setTimeout(() => {
     btn.classList.add('morphing');
-    setTimeout(() => {
-      btn.innerHTML = orig;
-      btn.classList.remove('morphing');
-    }, 95);
+    setTimeout(() => { btn.innerHTML = orig; btn.classList.remove('morphing'); }, 95);
   }, restoreMs);
 }
 
@@ -572,72 +437,59 @@ export function flashKeycapHUD(hudEl, label) {
   keycapTimer = setTimeout(() => hudEl.classList.remove('show'), 540);
 }
 
-// 10. Archival Monochrome Quote Card Generator (Canvas -> DataURL)
-export function renderQuoteCardDataUrl(quoteText, title, dateStr) {
-  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-  const canvas = document.createElement('canvas');
-  const W = 960;
-  const padX = 88;
-  const maxW = W - padX * 2;
-  const ctx = canvas.getContext('2d');
+// 10. Transient Offscreen Canvas Quote Card -> Blob URL (releases memory immediately via revokeObjectURL)
+export function renderQuoteCardBlobUrl(quoteText, title, dateStr) {
+  return new Promise((resolve) => {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const canvas = document.createElement('canvas');
+    const W = 880, padX = 76, maxW = W - padX * 2;
+    const ctx = canvas.getContext('2d');
+    ctx.font = '400 30px "Newsreader", "Songti SC", Georgia, serif';
 
-  // Word-wrap Chinese & English cleanly
-  ctx.font = '400 32px "Newsreader", "Noto Serif SC", Georgia, serif';
-  const lines = [];
-  let line = '';
-  for (const ch of quoteText) {
-    if (ch === '\n') { lines.push(line); line = ''; continue; }
-    const test = line + ch;
-    if (ctx.measureText(test).width > maxW && line) {
-      lines.push(line);
-      line = ch;
+    const lines = [];
+    let line = '';
+    for (const ch of quoteText) {
+      if (ch === '\n') { lines.push(line); line = ''; continue; }
+      const test = line + ch;
+      if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = ch; }
+      else line = test;
+    }
+    if (line) lines.push(line);
+
+    const lineH = 50;
+    const H = Math.max(420, 220 + lines.length * lineH);
+    canvas.width = W; canvas.height = H;
+
+    ctx.fillStyle = isDark ? '#0A0A0B' : '#FAF9F5';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(17,17,17,0.06)';
+    for (let y = 24; y < H; y += 28) {
+      for (let x = 24; x < W; x += 28) { ctx.fillRect(x, y, 1.5, 1.5); }
+    }
+    ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)';
+    ctx.strokeRect(24, 24, W - 48, H - 48);
+    ctx.fillStyle = isDark ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.18)';
+    ctx.fillRect(padX - 22, 98, 2, lines.length * lineH - 12);
+
+    ctx.fillStyle = isDark ? '#F2F2F2' : '#111111';
+    ctx.font = '400 30px "Newsreader", "Songti SC", Georgia, serif';
+    lines.forEach((l, i) => ctx.fillText(l, padX, 130 + i * lineH));
+
+    ctx.fillStyle = isDark ? '#7A7A84' : '#8A8A8E';
+    ctx.font = '400 16px "JetBrains Mono", monospace';
+    ctx.fillText(`${title || 'Notes'}  ·  ${dateStr}`, padX, H - 56);
+    const host = 'ajaypaswanajaypaswan845-lab.github.io';
+    ctx.fillText(host, W - padX - ctx.measureText(host).width, H - 56);
+
+    if (canvas.toBlob) {
+      canvas.toBlob((blob) => {
+        canvas.width = 0; canvas.height = 0; // immediately free backing store
+        resolve(blob ? URL.createObjectURL(blob) : '');
+      }, 'image/png');
     } else {
-      line = test;
+      const url = canvas.toDataURL('image/png');
+      canvas.width = 0; canvas.height = 0;
+      resolve(url);
     }
-  }
-  if (line) lines.push(line);
-
-  const lineH = 54;
-  const H = Math.max(460, 240 + lines.length * lineH);
-  canvas.width = W;
-  canvas.height = H;
-
-  // Background & micro-dot texture
-  ctx.fillStyle = isDark ? '#0A0A0B' : '#FAF9F5';
-  ctx.fillRect(0, 0, W, H);
-
-  ctx.fillStyle = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(17,17,17,0.06)';
-  for (let y = 24; y < H; y += 28) {
-    for (let x = 24; x < W; x += 28) {
-      ctx.beginPath();
-      ctx.arc(x, y, 1, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  // Subtle hairline frame
-  ctx.strokeStyle = isDark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(28, 28, W - 56, H - 56);
-
-  // Left quote bar
-  ctx.fillStyle = isDark ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.18)';
-  ctx.fillRect(padX - 24, 108, 2, lines.length * lineH - 12);
-
-  // Quote text
-  ctx.fillStyle = isDark ? '#F2F2F2' : '#111111';
-  ctx.font = '400 32px "Newsreader", "Noto Serif SC", Georgia, serif';
-  lines.forEach((l, i) => {
-    ctx.fillText(l, padX, 140 + i * lineH);
   });
-
-  // Footer metadata
-  ctx.fillStyle = isDark ? '#7A7A84' : '#8A8A8E';
-  ctx.font = '400 18px "JetBrains Mono", monospace';
-  ctx.fillText(`${title || 'Notes'}  ·  ${dateStr}`, padX, H - 64);
-  const host = 'ajaypaswanajaypaswan845-lab.github.io';
-  const hw = ctx.measureText(host).width;
-  ctx.fillText(host, W - padX - hw, H - 64);
-
-  return canvas.toDataURL('image/png');
 }
