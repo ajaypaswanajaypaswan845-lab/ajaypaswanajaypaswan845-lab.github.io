@@ -212,3 +212,46 @@ export function playResonanceChime() {
     osc.stop(now + 0.55);
   });
 }
+
+
+// V16 Generative Soundscape: Data-Modulated Voice (Byte Length -> Pitch, Link Depth & Age -> Harmonic Tail)
+export function playGenerativeNoteSound({ byteLen = 200, ageDays = 0, linkCount = 0, maturity = 'spark' } = {}) {
+  if (!soundEnabled) return;
+  const ctx = ensureContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+
+  // Map byte length (60B..2400B) inversely to a pentatonic-quantized frequency (heavier essays resonate deeper)
+  const normLen = Math.max(0, Math.min(1, (Math.log2(Math.max(40, byteLen)) - 5.3) / 6.2));
+  const baseFreq = 680 - normLen * 360; // 680Hz (tiny spark) -> 320Hz (deep essay)
+  const harmonicRatio = maturity === 'essay' ? 1.5 : maturity === 'growing' ? 2.0 : 2.5;
+  const decay = Math.min(0.62, 0.16 + Math.min(1, linkCount / 6) * 0.22 + Math.min(1, ageDays / 90) * 0.16);
+
+  const osc1 = ctx.createOscillator();
+  const osc2 = ctx.createOscillator();
+  const filter = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+  const g2 = ctx.createGain();
+
+  osc1.type = 'sine';
+  osc2.type = 'triangle';
+  osc1.frequency.setValueAtTime(baseFreq, now);
+  osc2.frequency.setValueAtTime(baseFreq * harmonicRatio, now);
+
+  filter.type = 'lowpass';
+  filter.frequency.setValueAtTime(1400 + (1 - normLen) * 1200, now);
+
+  g2.gain.setValueAtTime(0.08 + Math.min(0.18, linkCount * 0.03), now);
+  osc1.connect(filter);
+  osc2.connect(g2);
+  g2.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(0.032, now + 0.009);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + decay);
+
+  osc1.start(now); osc2.start(now);
+  osc1.stop(now + decay + 0.02); osc2.stop(now + decay + 0.02);
+}

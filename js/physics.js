@@ -438,15 +438,36 @@ export function flashKeycapHUD(hudEl, label) {
   keycapTimer = setTimeout(() => hudEl.classList.remove('show'), 540);
 }
 
-// 10. Craig Mod Letterpress Quote Card (3 Paper Stocks: cream / charcoal / warmgray -> { blob, url })
+// 10. V16 Generative Text Specimen Card (Seeded by Text Hash, Length & Punctuation Rhythm)
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function hashSeed(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+
 export function renderQuoteCardAsset(quoteText, noteNum, dateStr, stock = 'cream') {
   return new Promise((resolve) => {
     const stocks = {
-      cream:    { bg: '#FAF8F3', ink: '#161614', muted: '#85827A', rule: 'rgba(22,22,20,0.16)', frame: 'rgba(22,22,20,0.09)', pattern: 'dots', patColor: 'rgba(22,22,20,0.065)' },
-      charcoal: { bg: '#111113', ink: '#F0EFEA', muted: '#7A7A82', rule: 'rgba(240,239,234,0.22)', frame: 'rgba(240,239,234,0.10)', pattern: 'grid', patColor: 'rgba(240,239,234,0.045)' },
-      warmgray: { bg: '#EAE7E0', ink: '#1A1917', muted: '#726F67', rule: 'rgba(26,25,23,0.20)', frame: 'rgba(26,25,23,0.11)', pattern: 'lines', patColor: 'rgba(26,25,23,0.045)' }
+      cream:    { bg: '#F8F6F1', ink: '#1E1D1A', muted: '#75726A', rule: 'rgba(30,29,26,0.18)', accent: 'rgba(154,107,50,0.34)', frame: 'rgba(30,29,26,0.10)', fiber: 'rgba(45,35,20,0.032)' },
+      charcoal: { bg: '#121210', ink: '#E5E2DC', muted: '#8E8A80', rule: 'rgba(229,226,220,0.22)', accent: 'rgba(212,165,106,0.38)', frame: 'rgba(229,226,220,0.11)', fiber: 'rgba(255,250,240,0.03)' },
+      warmgray: { bg: '#EAE6DD', ink: '#1E1D1A', muted: '#6E6B62', rule: 'rgba(30,29,26,0.20)', accent: 'rgba(154,107,50,0.38)', frame: 'rgba(30,29,26,0.12)', fiber: 'rgba(45,35,20,0.038)' }
     };
     const p = stocks[stock] || stocks.cream;
+    const seed = hashSeed(`${noteNum}|${quoteText}|${dateStr}`);
+    const rand = mulberry32(seed);
+    const seedHex = seed.toString(16).slice(0, 4).toUpperCase();
+    const clauses = Math.max(1, (quoteText.match(/[，。、；：！？,.;:!?—]/g) || []).length + 1);
+
     const canvas = document.createElement('canvas');
     const W = 920, padX = 84, maxW = W - padX * 2;
     const ctx = canvas.getContext('2d');
@@ -463,55 +484,89 @@ export function renderQuoteCardAsset(quoteText, noteNum, dateStr, stock = 'cream
     if (line) lines.push(line);
 
     const lineH = 52;
-    const H = Math.max(460, 260 + lines.length * lineH);
+    const H = Math.max(480, 280 + lines.length * lineH);
     canvas.width = W; canvas.height = H;
 
-    // Paper Base
+    // 1. Paper Base + Seeded Organic Paper Fibers (Unique per Specimen)
     ctx.fillStyle = p.bg;
     ctx.fillRect(0, 0, W, H);
-
-    // Paper Stock Pattern
-    if (p.pattern === 'dots') {
-      ctx.fillStyle = p.patColor;
-      for (let y = 26; y < H; y += 26) for (let x = 26; x < W; x += 26) ctx.fillRect(x, y, 1.5, 1.5);
-    } else if (p.pattern === 'grid') {
-      ctx.strokeStyle = p.patColor;
-      ctx.lineWidth = 1;
-      for (let x = 32; x < W; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-      for (let y = 32; y < H; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-    } else {
-      ctx.strokeStyle = p.patColor;
-      ctx.lineWidth = 1;
-      for (let y = 136; y < H - 100; y += lineH) { ctx.beginPath(); ctx.moveTo(padX, y); ctx.lineTo(W - padX, y); ctx.stroke(); }
+    ctx.strokeStyle = p.fiber;
+    ctx.lineWidth = 1;
+    const fiberCount = 65 + Math.min(90, quoteText.length);
+    for (let i = 0; i < fiberCount; i++) {
+      const fx = rand() * W;
+      const fy = rand() * H;
+      const flen = 10 + rand() * 34;
+      const fang = rand() * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(fx, fy);
+      ctx.quadraticCurveTo(fx + Math.cos(fang + 0.3) * flen * 0.5, fy + Math.sin(fang + 0.3) * flen * 0.5, fx + Math.cos(fang) * flen, fy + Math.sin(fang) * flen);
+      ctx.stroke();
     }
 
-    // Letterpress Border Frame
+    // 2. Generative Content-Fingerprint Orbital Topology (Top-Right Specimen Emblem)
+    const cx = W - 146;
+    const cy = 128;
+    const rings = Math.min(7, 2 + clauses);
+    const nodes = [];
+    ctx.save();
+    for (let r = 0; r < rings; r++) {
+      const rad = 22 + r * 14 + rand() * 6;
+      const startA = rand() * Math.PI * 2;
+      const spanA = Math.PI * (0.65 + rand() * 1.15);
+      ctx.beginPath();
+      ctx.strokeStyle = r === 0 ? p.accent : p.frame;
+      ctx.lineWidth = r === 0 ? 1.5 : 1;
+      ctx.arc(cx, cy, rad, startA, startA + spanA);
+      ctx.stroke();
+      const nx = cx + Math.cos(startA + spanA) * rad;
+      const ny = cy + Math.sin(startA + spanA) * rad;
+      nodes.push({ x: nx, y: ny });
+    }
+    // Chord connections between generated orbital nodes
+    ctx.strokeStyle = p.accent;
+    ctx.lineWidth = 0.9;
+    for (let i = 0; i < nodes.length - 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(nodes[i].x, nodes[i].y);
+      ctx.lineTo(nodes[i + 1].x, nodes[i + 1].y);
+      ctx.stroke();
+    }
+    nodes.forEach((n, idx) => {
+      ctx.fillStyle = idx === 0 ? p.ink : p.muted;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, idx === 0 ? 3 : 2, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+
+    // 3. Outer Archival Frame & Margiela Four-Stitch Corner Marks
     ctx.strokeStyle = p.frame;
     ctx.lineWidth = 1;
     ctx.strokeRect(26, 26, W - 52, H - 52);
-
-    // Top Colophon (No.02 · Date)
-    const numStr = `No.${String(noteNum || 1).padStart(2, '0')}`;
     ctx.fillStyle = p.muted;
-    ctx.font = '400 15px "JetBrains Mono", monospace';
-    ctx.fillText(numStr, padX, 74);
-    const dw = ctx.measureText(dateStr).width;
-    ctx.fillText(dateStr, W - padX - dw, 74);
+    for (let s = 0; s < 4; s++) {
+      ctx.fillRect(padX + s * 11, 50, 6, 1.5);
+    }
 
-    // Quote Vertical Rule
-    ctx.fillStyle = p.rule;
-    ctx.fillRect(padX - 24, 122, 2, Math.max(40, lines.length * lineH - 12));
+    // 4. Top Specimen Colophon
+    const numStr = `SPECIMEN // ARC—${String(noteNum || 1).padStart(2, '0')} · SEED·${seedHex}`;
+    ctx.fillStyle = p.muted;
+    ctx.font = '400 13px "JetBrains Mono", monospace';
+    ctx.fillText(numStr, padX, 82);
 
-    // Quote Body
+    // 5. Quote Vertical Rule & Body
+    ctx.fillStyle = p.accent;
+    ctx.fillRect(padX - 24, 134, 2, Math.max(40, lines.length * lineH - 12));
+
     ctx.fillStyle = p.ink;
     ctx.font = '400 31px "Newsreader", "Songti SC", Georgia, serif';
-    lines.forEach((l, i) => ctx.fillText(l, padX, 154 + i * lineH));
+    lines.forEach((l, i) => ctx.fillText(l, padX, 166 + i * lineH));
 
-    // Bottom Colophon
+    // 6. Bottom Colophon (Text Metrics + Date + Domain)
     ctx.fillStyle = p.muted;
-    ctx.font = 'italic 400 18px "Newsreader", Georgia, serif';
-    ctx.fillText('working in public', padX, H - 58);
-    ctx.font = '400 14px "JetBrains Mono", monospace';
+    ctx.font = '400 12.5px "JetBrains Mono", monospace';
+    ctx.fillText(`${quoteText.length}CH · ${clauses} CLAUSES · ${dateStr}`, padX, H - 58);
     const host = 'ajaypaswanajaypaswan845-lab.github.io';
     ctx.fillText(host, W - padX - ctx.measureText(host).width, H - 58);
 

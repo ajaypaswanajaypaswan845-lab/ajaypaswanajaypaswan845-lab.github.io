@@ -25,7 +25,8 @@ import {
   playPaperLift,
   playPaperSettle,
   playZenChime,
-  playResonanceChime
+  playResonanceChime,
+  playGenerativeNoteSound
 } from './sound.js';
 import {
   registerRapidAction,
@@ -186,14 +187,92 @@ function revokeQuoteBlob() {
   if (dl) dl.removeAttribute('href');
 }
 
-function applyCircadianDaypart() {
-  const h = new Date().getHours();
-  const part = h >= 5 && h < 12 ? 'morning' : h >= 12 && h < 17 ? 'day' : 'evening';
-  document.documentElement.setAttribute('data-daypart', part);
+// V16 Continuous Solar-Angle Mathematical Mapping (Real-time Hour -> Paper Warmth & Skylight Azimuth)
+function applyContinuousSolarLight() {
+  const now = new Date();
+  const h = now.getHours() + now.getMinutes() / 60;
+  // Solar elevation curve: -1 at midnight, +1 at noon
+  const elev = Math.sin(((h - 6) / 24) * Math.PI * 2);
+  // Warmth rises gently at dawn/dusk/evening, crisper near midday
+  const warmth = Math.max(0, Math.min(1, 0.5 - elev * 0.45 + (h > 15 ? 0.18 : 0)));
+  const r = Math.round(247 + warmth * 4);
+  const g = Math.round(246 - warmth * 1.5);
+  const b = Math.round(243 - warmth * 6.5);
+  const solarX = Math.max(18, Math.min(82, 18 + (h / 24) * 64));
+  const root = document.documentElement;
+  if (root.getAttribute('data-theme') !== 'dark') {
+    root.style.setProperty('--bg', `rgb(${r}, ${g}, ${b})`);
+  } else {
+    root.style.removeProperty('--bg');
+  }
+  root.style.setProperty('--solar-x', `${solarX.toFixed(1)}%`);
+  state.solarTag = `SOL ${h.toFixed(1)}H`;
+}
+
+// V16 Persistent Digital Patina (Cumulative Visits + Dwell Time with Natural Decay)
+const PATINA_KEY = 'notes_patina_v1';
+function loadPatinaStore() {
+  try { return JSON.parse(storageGet(PATINA_KEY, '{}')) || {}; } catch { return {}; }
+}
+function savePatinaStore(store) {
+  try { storageSet(PATINA_KEY, JSON.stringify(store)); } catch {}
+}
+function recordPatinaVisit(noteNum, addDwellSec = 0) {
+  if (!noteNum || noteNum < 0) return;
+  const store = loadPatinaStore();
+  const key = String(noteNum);
+  const cur = store[key] || { visits: 0, dwell: 0, lastAt: Date.now() };
+  if (addDwellSec > 0) cur.dwell = Math.min(3600, (cur.dwell || 0) + addDwellSec);
+  else cur.visits = (cur.visits || 0) + 1;
+  cur.lastAt = Date.now();
+  store[key] = cur;
+  savePatinaStore(store);
+}
+function getPatinaScore(noteNum) {
+  const store = loadPatinaStore();
+  const rec = store[String(noteNum)];
+  if (!rec) return { score: 0, visits: 0, dwell: 0 };
+  const daysAgo = Math.max(0, (Date.now() - (rec.lastAt || Date.now())) / 86400000);
+  const decay = Math.exp(-daysAgo / 45); // 45-day half-life natural archival fade
+  const raw = Math.min(1, ((rec.visits || 0) * 0.22 + (rec.dwell || 0) / 140));
+  return { score: +(raw * decay).toFixed(3), visits: rec.visits || 0, dwell: Math.round(rec.dwell || 0) };
+}
+
+// V16 Form Follows Data: Deterministic SVG Topology Glyph per Note
+function buildNoteTopologyGlyph(note, info, linkCount) {
+  const seed = parseInt(shortNoteHash(note), 16) || 1;
+  const parts = [];
+  if (info.maturity === 'essay') {
+    const r1 = 4 + (seed % 3);
+    const rot = (seed % 180);
+    parts.push(`<circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="${14 + (seed % 12)} 6" transform="rotate(${rot} 10 10)"/>`);
+    parts.push(`<circle cx="10" cy="10" r="${r1}" fill="none" stroke="currentColor" stroke-width="1"/>`);
+    parts.push(`<circle cx="10" cy="10" r="1.4" fill="currentColor"/>`);
+  } else if (info.maturity === 'growing') {
+    const branches = Math.min(5, Math.max(2, 2 + linkCount));
+    for (let i = 0; i < branches; i++) {
+      const a = ((seed + i * 71) % 360) * Math.PI / 180;
+      const x2 = (10 + Math.cos(a) * 7.5).toFixed(1);
+      const y2 = (10 + Math.sin(a) * 7.5).toFixed(1);
+      parts.push(`<line x1="10" y1="10" x2="${x2}" y2="${y2}" stroke="currentColor" stroke-width="1"/>`);
+      parts.push(`<circle cx="${x2}" cy="${y2}" r="1.3" fill="currentColor"/>`);
+    }
+    parts.push(`<circle cx="10" cy="10" r="1.8" fill="currentColor"/>`);
+  } else {
+    const dots = 3 + (seed % 3);
+    for (let i = 0; i < dots; i++) {
+      const a = ((seed * 3 + i * 97) % 360) * Math.PI / 180;
+      const rad = 2.5 + ((seed + i * 19) % 6);
+      const dx = (10 + Math.cos(a) * rad).toFixed(1);
+      const dy = (10 + Math.sin(a) * rad).toFixed(1);
+      parts.push(`<circle cx="${dx}" cy="${dy}" r="${i === 0 ? 1.6 : 1.1}" fill="currentColor"/>`);
+    }
+  }
+  return `<svg class="note-glyph" viewBox="0 0 20 20" aria-hidden="true">${parts.join('')}</svg>`;
 }
 
 function initTheme() {
-  applyCircadianDaypart();
+  applyContinuousSolarLight();
   const saved = storageGet('notes_theme');
   const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   applyTheme(saved || (prefersDark ? 'dark' : 'light'));
@@ -202,6 +281,7 @@ function initTheme() {
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
   storageSet('notes_theme', theme);
+  applyContinuousSolarLight();
 }
 
 function initSound() {
@@ -226,12 +306,12 @@ async function loadData() {
     state.notes = notes;
     $('syncMetaCount').textContent = `${String(state.notes.length).padStart(2, '0')} ARCHIVED`;
     const tel = $('archiveTelemetry');
-    if (tel && state.notes.length) tel.textContent = `ARC—${String(state.notes.length).padStart(2, '0')} // SHA·${shortNoteHash(state.notes[0])} · RAW`;
+    if (tel && state.notes.length) tel.textContent = `ARC—${String(state.notes.length).padStart(2, '0')} // SHA·${shortNoteHash(state.notes[0])} · ${state.solarTag || 'SOL'}`;
   } catch {
     state.notes = FALLBACK_NOTES;
     $('syncMetaCount').textContent = `${String(state.notes.length).padStart(2, '0')} ARCHIVED`;
     const tel = $('archiveTelemetry');
-    if (tel && state.notes.length) tel.textContent = `ARC—${String(state.notes.length).padStart(2, '0')} // SHA·${shortNoteHash(state.notes[0])} · RAW`;
+    if (tel && state.notes.length) tel.textContent = `ARC—${String(state.notes.length).padStart(2, '0')} // SHA·${shortNoteHash(state.notes[0])} · ${state.solarTag || 'SOL'}`;
   }
   renderAll(false);
   handleHashDeepLink();
@@ -466,12 +546,19 @@ function renderFeed(flipNewNoteNum = null) {
       `;
     }
 
+    const linkInfo = findNoteLinks(note, state.notes.filter((x) => !x._virtual));
+    const totalLinks = linkInfo.outbound.length + linkInfo.backlinks.length;
+    const noteWeight = Math.max(0.1, Math.min(1, (byteLen / 900) * 0.48 + (note.comments || 0) * 0.16 + totalLinks * 0.14 + (info.maturity === 'essay' ? 0.25 : info.maturity === 'growing' ? 0.1 : 0)));
+    const patina = getPatinaScore(note.number);
+    const glyphSvg = buildNoteTopologyGlyph(note, info, totalLinks);
+    const patinaBadge = patina.visits >= 2 ? `<span class="patina-badge" title="累计翻阅 ${patina.visits} 次 · 停留 ${patina.dwell}s">PATINA·${patina.visits}×</span>` : '';
+
     return `${monthHeader}
-      <article class="note-entry" id="feed-entry-${note.number}" data-open-stack="${note.number}">
+      <article class="note-entry" id="feed-entry-${note.number}" data-open-stack="${note.number}" style="--note-weight:${noteWeight.toFixed(3)};--patina:${patina.score};">
         ${pencil}${innerHtml}
         <div class="entry-tags">
           ${visibleTags.map((t) => `<button class="entry-tag-btn" data-tag="${escapeHtml(t)}">#${escapeHtml(t)}</button>`).join('')}
-          <span class="entry-bytes">NO.${String(note.number).padStart(2, '0')} · ${byteStr} · ${shortNoteHash(note)}</span>
+          ${patinaBadge}<span class="entry-bytes">${glyphSvg}NO.${String(note.number).padStart(2, '0')} · ${byteStr} · ${shortNoteHash(note)}</span>
         </div>
       </article>
     `;
@@ -1660,6 +1747,22 @@ function bindEvents() {
     updateStackProgress($('stackWorkspace'));
   });
   window.addEventListener('hashchange', handleHashDeepLink);
+
+  // V16 Scroll-Phase Reactive Dot Grid + Persistent Dwell Patina Heartbeat
+  let bgScrollRaf = null;
+  window.addEventListener('scroll', () => {
+    if (bgScrollRaf) return;
+    bgScrollRaf = requestAnimationFrame(() => {
+      document.documentElement.style.setProperty('--scroll-phase', `${(-window.scrollY * 0.18).toFixed(1)}px`);
+      bgScrollRaf = null;
+    });
+  }, { passive: true });
+
+  setInterval(() => {
+    if (document.hidden || !state.paneStack.length) return;
+    const focusedNum = state.paneStack[state.focusedPaneIdx];
+    if (focusedNum && focusedNum > 0) recordPatinaVisit(focusedNum, 5);
+  }, 5000);
 }
 
 // Boot

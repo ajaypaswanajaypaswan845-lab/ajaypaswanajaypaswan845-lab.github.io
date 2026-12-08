@@ -6,6 +6,7 @@
   pointer-events: none;
   background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
   background-size: var(--unit) var(--unit);
+  background-position: 0 var(--scroll-phase, 0px);
   mask-image: radial-gradient(ellipse 72% 65% at 50% 32%, #000 35%, transparent 100%);
   -webkit-mask-image: radial-gradient(ellipse 72% 65% at 50% 32%, #000 35%, transparent 100%);
 }
@@ -47,7 +48,7 @@
 .ambient-light {
   position: fixed;
   top: -220px;
-  left: 50%;
+  left: var(--solar-x, 50%);
   transform: translateX(-50%);
   width: 900px;
   height: 460px;
@@ -340,3 +341,39 @@ mark.hit { background: var(--mark-bg); color: var(--ink); padding: 0 2px; border
 .monograph-head { padding: 0 0 calc(var(--unit) * 0.75); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .monograph-item { padding: var(--unit) 0; border-bottom: 1px solid var(--line); }
 .empty-state { padding: calc(var(--unit) * 2) 0; color: var(--ink-muted); font-size: 13.5px; }
+
+
+/* ============================================
+   V16 GENERATIVE DATA-SCULPTED FORM & REAL DIGITAL PATINA
+   ============================================ */
+.note-entry {
+  --note-weight: 0.35;
+  --patina: 0;
+  padding-top: calc(var(--unit) * (0.55 + var(--note-weight) * 0.45));
+  padding-bottom: calc(var(--unit) * (0.55 + var(--note-weight) * 0.45));
+  background-image: linear-gradient(90deg, rgba(154, 107, 50, calc(var(--patina) * 0.055)) 0%, transparent 48%);
+}
+[data-theme="dark"] .note-entry {
+  background-image: linear-gradient(90deg, rgba(212, 165, 106, calc(var(--patina) * 0.075)) 0%, transparent 48%);
+}
+.note-glyph {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--ink-muted);
+  opacity: 0.62;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+.note-entry:hover .note-glyph {
+  color: var(--ink);
+  opacity: 0.92;
+}
+.patina-badge {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  opacity: 0.85;
+  margin-left: 8px;
+}
