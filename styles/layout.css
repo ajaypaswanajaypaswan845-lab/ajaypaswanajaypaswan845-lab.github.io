@@ -22,25 +22,25 @@
 }
 [data-theme="dark"] .paper-grain { opacity: 0.036; }
 
-/* Lightweight GPU-composited Pen-Tip Spotlight */
+/* Lightweight GPU-composited Softbox Spotlight (440px Inverse-Square Falloff) */
 .pen-spotlight {
   position: fixed;
   top: 0;
   left: 0;
-  width: 220px;
-  height: 220px;
-  margin-left: -110px;
-  margin-top: -110px;
+  width: 440px;
+  height: 440px;
+  margin-left: -220px;
+  margin-top: -220px;
   z-index: -1;
   pointer-events: none;
   opacity: 0;
   background-image:
-    radial-gradient(var(--dot-spot-color) 1.35px, transparent 1.35px),
-    radial-gradient(circle at center, var(--spot-warm-glow) 0%, transparent 56%);
+    radial-gradient(var(--dot-spot-color) 1.25px, transparent 1.25px),
+    radial-gradient(circle at center, var(--spot-warm-glow) 0%, transparent 74%);
   background-size: var(--unit) var(--unit), 100% 100%;
-  mask-image: radial-gradient(circle at center, #000 0%, transparent 68%);
-  -webkit-mask-image: radial-gradient(circle at center, #000 0%, transparent 68%);
-  transition: opacity 0.55s var(--spring-css);
+  mask-image: radial-gradient(circle at center, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.52) 22%, rgba(0,0,0,0.20) 46%, rgba(0,0,0,0.05) 72%, transparent 100%);
+  -webkit-mask-image: radial-gradient(circle at center, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.52) 22%, rgba(0,0,0,0.20) 46%, rgba(0,0,0,0.05) 72%, transparent 100%);
+  transition: opacity 0.65s var(--spring-css);
 }
 .pen-spotlight.awake { opacity: 1; }
 
@@ -66,7 +66,10 @@
   max-width: var(--measure);
   margin: 0 auto;
   padding: calc(var(--unit) * 5) var(--unit) calc(var(--unit) * 6);
-  transition: transform 0.38s var(--spring-css), margin 0.38s var(--spring-css), opacity 0.28s var(--spring-css);
+  transition: transform 0.38s var(--spring-css), margin 0.38s var(--spring-css), opacity 0.28s var(--spring-css), padding-top 0.42s var(--spring-css);
+}
+body.sparse-feed .shell {
+  padding-top: clamp(calc(var(--unit) * 5.5), 14vh, calc(var(--unit) * 7.5));
 }
 
 @media (max-width: 640px) {

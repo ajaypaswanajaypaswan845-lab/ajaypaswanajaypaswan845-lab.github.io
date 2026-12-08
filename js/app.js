@@ -346,6 +346,7 @@ function renderContextStrip() {
 function renderFeed(flipNewNoteNum = null) {
   hideHoverPlate($('hoverPlate'));
   const filtered = getFilteredNotes();
+  document.body.classList.toggle('sparse-feed', filtered.length > 0 && filtered.length <= 4 && !state.monographMode);
   renderVernierRail(filtered);
   const feed = $('mainFeed');
   if (!filtered.length) {
@@ -784,6 +785,20 @@ function wirePaneScrollSanctuaryAndFlip(scrollEl, paneIdx, nextNote) {
   });
 }
 
+function updateStackProgress(ws) {
+  const track = $('stackProgressTrack');
+  const fill = $('stackProgressFill');
+  if (!track || !fill || !ws) return;
+  const maxScroll = ws.scrollWidth - ws.clientWidth;
+  if (!state.paneStack.length || maxScroll <= 6) {
+    track.classList.remove('visible');
+    return;
+  }
+  const ratio = Math.max(0.12, Math.min(1, (ws.scrollLeft + ws.clientWidth) / ws.scrollWidth));
+  track.classList.add('visible');
+  fill.style.transform = `scaleX(${ratio.toFixed(4)})`;
+}
+
 function renderStack(flipOriginRect = null) {
   const ws = $('stackWorkspace');
   if (!state.paneStack.length) { closeStack(true); return; }
@@ -907,6 +922,7 @@ function renderStack(flipOriginRect = null) {
   setTimeout(() => {
     ws.scrollTo({ left: ws.scrollWidth, behavior: 'smooth' });
     updateOcclusionShadows(ws);
+    updateStackProgress(ws);
   }, 50);
   state.paneStack.forEach((num) => loadPaneAppends(num));
 }
@@ -1482,7 +1498,7 @@ function bindEvents() {
   $('stackWorkspace').addEventListener('scroll', () => {
     hideSelectionChip();
     if (scrollRaf) return;
-    scrollRaf = requestAnimationFrame(() => { updateOcclusionShadows($('stackWorkspace')); scrollRaf = null; });
+    scrollRaf = requestAnimationFrame(() => { const w = $('stackWorkspace'); updateOcclusionShadows(w); updateStackProgress(w); scrollRaf = null; });
   }, { passive: true });
   $('stackBackdrop').addEventListener('click', () => closeStack(false));
 
@@ -1558,6 +1574,7 @@ function bindEvents() {
     const activeSeg = $('dockSegment').querySelector('.seg-btn.active');
     if (activeSeg) moveSegIndicator($('dockSegment'), $('segIndicator'), activeSeg, true);
     updateOcclusionShadows($('stackWorkspace'));
+    updateStackProgress($('stackWorkspace'));
   });
   window.addEventListener('hashchange', handleHashDeepLink);
 }

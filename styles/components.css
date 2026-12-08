@@ -30,7 +30,7 @@ body.writer-mode .writing-badge { display: inline-flex; }
 
 /* Stacked Panes (visibility:hidden releases GPU textures when closed) */
 .stack-backdrop {
-  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.14);
+  position: fixed; inset: 0; background: rgba(38, 32, 22, 0.12);
   z-index: 40; opacity: 0; visibility: hidden; pointer-events: none;
   transition: opacity var(--dur-exit) var(--spring-css), visibility 0s linear var(--dur-exit);
 }
@@ -304,7 +304,7 @@ body.stack-open .vernier-rail, body.composer-open .vernier-rail { opacity: 0; po
 
 /* Cmd+K, Composer & Modals (visibility:hidden releases idle backdrop textures) */
 .cmdk-overlay {
-  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.20); z-index: 85;
+  position: fixed; inset: 0; background: rgba(38, 32, 22, 0.16); z-index: 85;
   display: flex; align-items: flex-start; justify-content: center; padding: 13vh 16px 24px;
   opacity: 0; visibility: hidden; pointer-events: none;
   transition: opacity 0.2s var(--spring-css), visibility 0s linear 0.2s;
@@ -356,7 +356,7 @@ body.stack-open .vernier-rail, body.composer-open .vernier-rail { opacity: 0; po
 .btn.solid:hover { opacity: 0.88; color: var(--bg); }
 
 .modal-overlay {
-  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.24); z-index: 90;
+  position: fixed; inset: 0; background: rgba(38, 32, 22, 0.18); z-index: 90;
   display: flex; align-items: center; justify-content: center; padding: 20px;
   opacity: 0; visibility: hidden; pointer-events: none;
   transition: opacity 0.2s var(--spring-css), visibility 0s linear 0.2s;
@@ -435,7 +435,7 @@ body.reading-sanctuary .pane-head:hover .pane-head-actions {
   width: 6px;
   pointer-events: none;
   z-index: 2;
-  background: linear-gradient(to right, rgba(0, 0, 0, 0.042), transparent);
+  background: linear-gradient(to right, rgba(45, 35, 20, 0.048), transparent);
 }
 [data-theme="dark"] .pane-main::before {
   background: linear-gradient(to right, rgba(0, 0, 0, 0.30), transparent);
@@ -807,4 +807,83 @@ body.reading-sanctuary .pane-head:hover .pane-head-actions {
 }
 .seg-btn.active .icon-sprout {
   color: var(--accent);
+}
+
+
+/* ============================================
+   V14 CINEMATOGRAPHIC COMPOSITION, EDGE PATROL, DOCK PROXIMITY & f/1.8 SHALLOW DOF
+   ============================================ */
+
+/* 1. Edge Patrol: Hide Native Horizontal Scrollbar & Replace with 2px Top Hairline Filament */
+.stack-workspace {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.stack-workspace::-webkit-scrollbar {
+  display: none;
+}
+.stack-progress-track {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 75;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.26s var(--spring-css);
+}
+.stack-progress-track.visible {
+  opacity: 1;
+}
+.stack-progress-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--ink-muted);
+  opacity: 0.36;
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 0.08s linear;
+}
+[data-theme="dark"] .stack-progress-fill {
+  background: var(--accent);
+  opacity: 0.42;
+}
+
+/* 2. Quiet Resting Dock -> Pulls into Sharp Focus within Bottom 150px Proximity Zone */
+.dock {
+  opacity: 0.68;
+  box-shadow: var(--shadow-dock-rest);
+  transition: opacity 0.32s var(--spring-css), box-shadow 0.32s var(--spring-css), transform 0.32s var(--spring-css);
+}
+body.dock-near .dock,
+.dock-wrap:hover .dock,
+.dock-wrap:focus-within .dock {
+  opacity: 1;
+  box-shadow: var(--shadow-dock);
+}
+body.reading-sanctuary.dock-near .dock-wrap {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* 3. f/1.8 Shallow Depth of Field on Inactive Stacked Panes (Spines Stay Razor-Sharp) */
+.pane .pane-main {
+  transition: opacity 0.24s var(--spring-css), filter 0.24s var(--spring-css);
+}
+.pane:not(.focused-pane) .pane-main {
+  opacity: 0.78;
+  filter: blur(0.45px) contrast(0.91);
+}
+[data-theme="dark"] .pane:not(.focused-pane) .pane-main {
+  opacity: 0.72;
+  filter: blur(0.45px) contrast(0.88) brightness(0.92);
+}
+.pane:not(.focused-pane):hover .pane-main {
+  opacity: 0.88;
+  filter: blur(0.2px) contrast(0.95);
+}
+.pane.focused-pane .pane-main {
+  opacity: 1;
+  filter: none;
 }

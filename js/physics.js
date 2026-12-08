@@ -48,11 +48,12 @@ export function initPenSpotlight(spotEl) {
     pendingX = e.clientX;
     pendingY = e.clientY;
     if (!spotEl.classList.contains('awake')) spotEl.classList.add('awake');
+    document.body.classList.toggle('dock-near', (window.innerHeight - e.clientY) <= 150);
 
     if (!rafId) {
       rafId = requestAnimationFrame(() => {
         spotEl.style.transform = `translate3d(${pendingX}px, ${pendingY}px, 0)`;
-        spotEl.style.backgroundPosition = `${-(pendingX - 110) % 24}px ${-(pendingY - 110) % 24}px`;
+        spotEl.style.backgroundPosition = `${-(pendingX - 220) % 24}px ${-(pendingY - 220) % 24}px`;
         rafId = null;
       });
     }
@@ -64,6 +65,7 @@ export function initPenSpotlight(spotEl) {
   document.addEventListener('mouseleave', () => {
     clearTimeout(idleTimer);
     spotEl.classList.remove('awake');
+    document.body.classList.remove('dock-near');
   });
 }
 
