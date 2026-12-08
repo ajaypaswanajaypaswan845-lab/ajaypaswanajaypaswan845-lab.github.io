@@ -111,9 +111,9 @@ export function createHeroSculpture(canvas) {
       vec2 screen = vec2(rot.x * persp / uAspect, rot.y * persp);
 
       gl_Position = vec4(screen, clamp(rot.z * 0.2, -0.9, 0.9), 1.0);
-      gl_PointSize = clamp((1.5 + aFresh * 1.15) * persp * uPointScale, 1.2, 5.2);
+      gl_PointSize = clamp((2.1 + aFresh * 1.35) * persp * uPointScale, 1.6, 5.8);
       vFresh = aFresh;
-      vAlpha = clamp((0.26 + 0.42 * smoothstep(2.9, 1.4, depth)) * (0.72 + 0.28 * sin(t * 0.9)), 0.08, 0.78);
+      vAlpha = clamp((0.36 + 0.52 * smoothstep(2.9, 1.3, depth)) * (0.76 + 0.24 * sin(t * 0.9)), 0.16, 0.88);
     }
   `;
 
@@ -152,7 +152,7 @@ export function createHeroSculpture(canvas) {
     precision mediump float;
     uniform vec3 uAccent;
     void main() {
-      gl_FragColor = vec4(uAccent, 0.26);
+      gl_FragColor = vec4(uAccent, 0.48);
     }
   `;
 
@@ -219,7 +219,7 @@ export function createHeroSculpture(canvas) {
       positions[i * 3 + 2] = c.z + s * Math.sin(theta) * r;
       clusters[i] = cIdx;
       phases[i] = rand();
-      freshes[i] = c.fresh && rand() > 0.32 ? 1.0 : (rand() > 0.94 ? 0.75 : 0.0);
+      freshes[i] = c.fresh && rand() > 0.74 ? 1.0 : (rand() > 0.95 ? 0.85 : 0.0);
     }
 
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
