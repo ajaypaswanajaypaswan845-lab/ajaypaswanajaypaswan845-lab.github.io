@@ -86,6 +86,9 @@ function buildNoteTopologyGlyph(note, info, linkCount) {
 }
 
 
+let lastVernierIdx = -1;
+let mercuryObserver = null;
+
 function setupMercuryObserver() {
   if (mercuryObserver) { mercuryObserver.disconnect(); mercuryObserver = null; }
   if (!('IntersectionObserver' in window)) return;
