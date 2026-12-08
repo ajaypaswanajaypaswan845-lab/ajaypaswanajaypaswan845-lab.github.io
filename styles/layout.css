@@ -34,14 +34,13 @@
   z-index: -1;
   pointer-events: none;
   opacity: 0;
-  background-image: radial-gradient(rgba(17, 17, 17, 0.24) 1.35px, transparent 1.35px);
-  background-size: var(--unit) var(--unit);
+  background-image:
+    radial-gradient(var(--dot-spot-color) 1.35px, transparent 1.35px),
+    radial-gradient(circle at center, var(--spot-warm-glow) 0%, transparent 56%);
+  background-size: var(--unit) var(--unit), 100% 100%;
   mask-image: radial-gradient(circle at center, #000 0%, transparent 68%);
   -webkit-mask-image: radial-gradient(circle at center, #000 0%, transparent 68%);
   transition: opacity 0.55s var(--spring-css);
-}
-[data-theme="dark"] .pen-spotlight {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.28) 1.35px, transparent 1.35px);
 }
 .pen-spotlight.awake { opacity: 1; }
 
@@ -242,7 +241,7 @@ body.writer-mode .now-edit-btn { display: inline; }
   width: 4.5px;
   height: 4.5px;
   border-radius: 50%;
-  background: #C86A4B;
+  background: var(--accent);
   margin-right: 6px;
   vertical-align: middle;
   opacity: 0.82;

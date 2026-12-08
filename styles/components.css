@@ -770,3 +770,41 @@ body.reading-sanctuary .pane-head:hover .pane-head-actions {
   align-items: center;
   gap: 4px;
 }
+
+/* ============================================
+   V13 COLORIST — DARK ELEVATION LADDER, OPTICAL GLASS & 2% WARM AMBER SIGNATURE INK
+   ============================================ */
+
+/* Dark Mode Surface Elevation Ladder: active top pane elevates #191916 -> #1F1F1B with 1px warm specular edge */
+.pane.focused-pane {
+  background: var(--bg-surface-top);
+}
+[data-theme="dark"] .pane {
+  box-shadow:
+    inset 1px 0 0 rgba(255, 250, 240, 0.075),
+    -1px 0 0 var(--line-strong),
+    calc(-12px - var(--occ) * 24px) 0 calc(28px + var(--occ) * 38px) -8px rgba(0, 0, 0, calc(0.45 + var(--occ) * 0.34)),
+    var(--specular);
+}
+
+/* Optical Glass Purification (saturate 1.35 + contrast 1.04 prevents muddy gray backdrop) */
+.dock {
+  backdrop-filter: blur(12px) saturate(1.35) contrast(1.04);
+  -webkit-backdrop-filter: blur(12px) saturate(1.35) contrast(1.04);
+}
+.hover-popover.visible,
+.selection-chip.visible,
+.path-trail.visible {
+  backdrop-filter: blur(12px) saturate(1.35) contrast(1.04);
+  -webkit-backdrop-filter: blur(12px) saturate(1.35) contrast(1.04);
+}
+
+/* 2% Signature Warm Amber Moments: #N cross-link hover & active growing sprout icon */
+.note-ref:hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+  text-decoration-style: solid;
+}
+.seg-btn.active .icon-sprout {
+  color: var(--accent);
+}
