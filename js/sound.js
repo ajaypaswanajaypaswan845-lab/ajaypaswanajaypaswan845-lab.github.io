@@ -19,8 +19,11 @@ function getSharedNoiseBuffer(ctx) {
   const len = Math.floor(ctx.sampleRate * 0.07);
   const buf = ctx.createBuffer(1, len, ctx.sampleRate);
   const data = buf.getChannelData(0);
+  // Deterministic LCG seeded paper-grain buffer (zero Math.random)
+  let s = 0x517cc1b7;
   for (let i = 0; i < len; i++) {
-    data[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    data[i] = ((s / 2147483648) - 1) * Math.sin((i / len) * Math.PI);
   }
   sharedNoiseBuf = buf;
   return buf;
@@ -130,12 +133,16 @@ export function playShuffleRiffle() {
   });
 }
 
-export function playKeystroke() {
+let lastKeyAt = 0;
+export function playKeystroke(charCode = 65) {
   if (!soundEnabled) return;
   const ctx = ensureContext();
   if (!ctx) return;
   const now = ctx.currentTime;
-  const pitch = 920 + Math.random() * 420;
+  const t = performance.now();
+  const cadence = Math.max(0, Math.min(1, 1 - (t - lastKeyAt) / 360));
+  lastKeyAt = t;
+  const pitch = 920 + ((charCode * 37) % 260) + cadence * 160;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = 'sine';

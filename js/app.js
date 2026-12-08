@@ -238,6 +238,58 @@ function getPatinaScore(noteNum) {
   return { score: +(raw * decay).toFixed(3), visits: rec.visits || 0, dwell: Math.round(rec.dwell || 0) };
 }
 
+
+// V17 Persistent Reading Trail (Irreversible Historical Trace across Sessions)
+const TRAIL_KEY = 'notes_trail_v1';
+function loadTrailEdges() {
+  try { return JSON.parse(storageGet(TRAIL_KEY, '[]')) || []; } catch { return []; }
+}
+function recordTrailEdge(fromNum, toNum) {
+  if (!fromNum || !toNum || fromNum === toNum || fromNum < 0 || toNum < 0) return;
+  const edges = loadTrailEdges();
+  edges.push({ from: fromNum, to: toNum, at: Date.now() });
+  storageSet(TRAIL_KEY, JSON.stringify(edges.slice(-18)));
+  renderPatinaTrails();
+}
+function renderPatinaTrails() {
+  const svg = $('patinaTrailSvg');
+  if (!svg || document.body.classList.contains('stack-open') || state.monographMode) {
+    if (svg) svg.innerHTML = '';
+    return;
+  }
+  const edges = loadTrailEdges();
+  if (!edges.length) { svg.innerHTML = ''; return; }
+  const now = Date.now();
+  const seen = new Map();
+  edges.forEach((e) => {
+    const k = `${e.from}->${e.to}`;
+    const prev = seen.get(k);
+    const days = Math.max(0, (now - (e.at || now)) / 86400000);
+    const decay = Math.exp(-days / 30);
+    seen.set(k, { from: e.from, to: e.to, weight: Math.min(1, (prev ? prev.weight : 0) + 0.28 * decay) });
+  });
+  const paths = [];
+  seen.forEach((edge) => {
+    const elA = document.getElementById(`feed-entry-${edge.from}`);
+    const elB = document.getElementById(`feed-entry-${edge.to}`);
+    if (!elA || !elB) return;
+    const rA = elA.getBoundingClientRect();
+    const rB = elB.getBoundingClientRect();
+    if (rA.bottom < -120 && rB.bottom < -120) return;
+    if (rA.top > window.innerHeight + 120 && rB.top > window.innerHeight + 120) return;
+    const x1 = rA.left - 8;
+    const y1 = rA.top + rA.height * 0.5;
+    const x2 = rB.left - 8;
+    const y2 = rB.top + rB.height * 0.5;
+    const bend = Math.min(72, Math.max(22, Math.abs(y2 - y1) * 0.26));
+    const cx = Math.max(8, Math.min(x1, x2) - bend);
+    const cy = (y1 + y2) * 0.5;
+    const op = Math.min(0.48, 0.12 + edge.weight * 0.36).toFixed(3);
+    paths.push(`<path class="patina-trail-arc" d="M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" style="opacity:${op};"/>`);
+  });
+  svg.innerHTML = paths.join('');
+}
+
 // V16 Form Follows Data: Deterministic SVG Topology Glyph per Note
 function buildNoteTopologyGlyph(note, info, linkCount) {
   const seed = parseInt(shortNoteHash(note), 16) || 1;
@@ -553,8 +605,15 @@ function renderFeed(flipNewNoteNum = null) {
     const glyphSvg = buildNoteTopologyGlyph(note, info, totalLinks);
     const patinaBadge = patina.visits >= 2 ? `<span class="patina-badge" title="累计翻阅 ${patina.visits} 次 · 停留 ${patina.dwell}s">PATINA·${patina.visits}×</span>` : '';
 
+    const createdH = new Date(note.created_at).getHours();
+    const isNocturne = createdH >= 23 || createdH <= 5;
+    const hourTrack = isNocturne ? '-0.015em' : (createdH >= 9 && createdH <= 17 ? '0.002em' : '-0.005em');
+    const gravity = Math.min(1, totalLinks / 4);
+    const ageDays = Math.max(0, (Date.now() - new Date(note.created_at).getTime()) / 86400000);
+    const agePatina = Math.min(1, ageDays / 90);
+
     return `${monthHeader}
-      <article class="note-entry" id="feed-entry-${note.number}" data-open-stack="${note.number}" style="--note-weight:${noteWeight.toFixed(3)};--patina:${patina.score};">
+      <article class="note-entry" id="feed-entry-${note.number}" data-open-stack="${note.number}" style="--note-weight:${noteWeight.toFixed(3)};--patina:${patina.score};--hour-track:${hourTrack};--gravity:${gravity.toFixed(3)};--age-patina:${agePatina.toFixed(3)};">
         ${pencil}${innerHtml}
         <div class="entry-tags">
           ${visibleTags.map((t) => `<button class="entry-tag-btn" data-tag="${escapeHtml(t)}">#${escapeHtml(t)}</button>`).join('')}
@@ -567,6 +626,7 @@ function renderFeed(flipNewNoteNum = null) {
   const stream = $('noteStream');
   if (stream && flipNewNoteNum !== null) animateListFlipInsert(stream, `feed-entry-${flipNewNoteNum}`);
   setupMercuryObserver();
+  requestAnimationFrame(renderPatinaTrails);
 }
 
 function renderAll(animateSwitch = false, flipNewNoteNum = null) {
@@ -1682,9 +1742,9 @@ function bindEvents() {
   ['composerTitle', 'composerContent', 'composerTags'].forEach((id) => $(id).addEventListener('input', saveDraftLocally));
   $('composerContent').addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); publishNote(); return; }
-    if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.length === 1) playKeystroke();
+    if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.length === 1) playKeystroke(e.key.charCodeAt(0));
   });
-  $('composerTitle').addEventListener('keydown', (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.length === 1) playKeystroke(); });
+  $('composerTitle').addEventListener('keydown', (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.length === 1) playKeystroke(e.key.charCodeAt(0)); });
   $('composerContent').addEventListener('paste', (e) => {
     const items = e.clipboardData && e.clipboardData.items;
     if (!items) return;
@@ -1748,12 +1808,21 @@ function bindEvents() {
   });
   window.addEventListener('hashchange', handleHashDeepLink);
 
-  // V16 Scroll-Phase Reactive Dot Grid + Persistent Dwell Patina Heartbeat
+  // V17 Scroll-Phase + Clamped Scroll-Velocity Field Tension + Persistent Trail Sync
   let bgScrollRaf = null;
+  let lastScrollY = window.scrollY;
+  let velDecayTimer = null;
   window.addEventListener('scroll', () => {
     if (bgScrollRaf) return;
     bgScrollRaf = requestAnimationFrame(() => {
+      const dy = Math.abs(window.scrollY - lastScrollY);
+      lastScrollY = window.scrollY;
+      const vel = Math.min(1, dy / 90);
       document.documentElement.style.setProperty('--scroll-phase', `${(-window.scrollY * 0.18).toFixed(1)}px`);
+      document.documentElement.style.setProperty('--scroll-vel', vel.toFixed(3));
+      renderPatinaTrails();
+      clearTimeout(velDecayTimer);
+      velDecayTimer = setTimeout(() => document.documentElement.style.setProperty('--scroll-vel', '0'), 180);
       bgScrollRaf = null;
     });
   }, { passive: true });
