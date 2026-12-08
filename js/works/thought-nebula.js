@@ -301,3 +301,4 @@ export function createSculptureSpace(canvas, onHoverNote, onSelectNote) {
   return { open, close };
 }
 
+

@@ -289,3 +289,4 @@ export function createHeroSculpture(canvas) {
   return { setNotes, setFrozen, renderOnce };
 }
 
+

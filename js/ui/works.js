@@ -2,7 +2,6 @@
 import { escapeHtml, formatDate, analyzeNote } from '../config.js';
 import { playTick, playPaperLift, playPaperSettle } from '../sound.js';
 import { BUILTIN_WORKS, createHeroSculpture, createSculptureSpace, createDomainWarpStudy } from '../works/index.js';
-import { renderWebGLPosterLayer } from '../poster.js';
 import { state, $, collectCitationPairs, bus } from '../store.js';
 
 let curlWork = null;
@@ -34,21 +33,6 @@ function getAllVisualWorks() {
   return list;
 }
 
-function getOrCreateWorkThumb(work) {
-  if (work.type === 'image') return work.src;
-  const themeKey = `${work.id}:${document.documentElement.getAttribute('data-theme') || 'light'}`;
-  if (workThumbCache.has(themeKey)) return workThumbCache.get(themeKey);
-  const stock = document.documentElement.getAttribute('data-theme') === 'dark' ? 'charcoal' : 'cream';
-  const glLayer = renderWebGLPosterLayer(720, 450, `${work.id}:${work.title}:${work.summary}`, Number(work.num) || 1, stock);
-  if (glLayer && glLayer.canvas) {
-    const url = glLayer.canvas.toDataURL('image/png');
-    glLayer.canvas.width = 0; glLayer.canvas.height = 0;
-    workThumbCache.set(themeKey, url);
-    return url;
-  }
-  return '';
-}
-
 function stopAllExhibitionWorks() {
   if (curlWork) curlWork.setFrozen(true);
   if (sculptureSpace) sculptureSpace.close();
@@ -60,12 +44,12 @@ export function renderWorksGrid() {
   if (!grid) return;
   currentWorksList = getAllVisualWorks();
   grid.innerHTML = currentWorksList.map((w, idx) => {
-    const thumb = getOrCreateWorkThumb(w);
+    const coverHtml = w.type === 'image' && w.src
+      ? `<img class="work-tile-img" src="${w.src}" alt="${escapeHtml(w.title)}" loading="lazy" />`
+      : `<div class="work-num-plate"><span>${escapeHtml(w.num)}</span></div>`;
     return `
       <button type="button" class="work-tile" data-open-work="${idx}">
-        <div class="work-tile-frame">
-          ${thumb ? `<img class="work-tile-img" src="${thumb}" alt="${escapeHtml(w.title)}" loading="lazy" />` : ''}
-        </div>
+        <div class="work-tile-frame">${coverHtml}</div>
         <div class="work-tile-meta">
           <span>${escapeHtml(w.title)}</span>
           <span class="dia-heading-num">${escapeHtml(w.num)} · ${escapeHtml(w.year)}</span>
