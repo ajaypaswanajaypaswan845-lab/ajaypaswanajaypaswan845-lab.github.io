@@ -611,31 +611,33 @@ function renderFeed(flipNewNoteNum = null) {
     const pencil = state.sessionReadNotes.has(note.number) ? `<span class="pencil-mark" title="本次会话已读"></span>` : '';
     const cjkHang = (s) => (/^[「『“《（]/.test(String(s || '').trim()) ? ' cjk-hang' : '');
 
-    let innerHtml = '';
-    if (!info.isTitleless) {
-      innerHtml = `
-        <div class="entry-top">
-          <h2 class="entry-title${cjkHang(note.title)}">${escapeHtml(note.title)}</h2>
-          <span class="entry-date">${dateMeta}</span>
-        </div>
-        <div class="entry-excerpt${cjkHang(info.plain)}">${hitHtml || escapeHtml(info.plain.slice(0, 118))}</div>
-      `;
-    } else if (info.firstQuote) {
-      innerHtml = `
-        <div class="entry-top">
-          <div class="entry-quote${cjkHang(info.firstQuote)}">${escapeHtml(info.firstQuote)}</div>
-          <span class="entry-date">${dateMeta}</span>
-        </div>
-        ${info.nonQuoteText ? `<div class="entry-excerpt${cjkHang(info.nonQuoteText)}" style="color:var(--ink-soft);">${hitHtml || escapeHtml(info.nonQuoteText.slice(0, 140))}</div>` : ''}
-      `;
-    } else {
-      innerHtml = `
-        <div class="entry-top">
-          <p class="entry-spark${cjkHang(info.plain)}">${hitHtml || escapeHtml(info.plain)}</p>
-          <span class="entry-date">${dateMeta}</span>
-        </div>
-      `;
-    }
+    // V19 Dia Studio Book-Page Paragraphs (zero gap + 30px p+p first-line indent)
+    const rawParas = (note.body || '')
+      .replace(/```[\s\S]*?```/g, '')
+      .split(/\n\s*\n+/)
+      .map((seg) => seg.replace(/^>\s?/gm, '').replace(/[#*_`~]/g, '').replace(/\s+/g, ' ').trim())
+      .filter(Boolean)
+      .slice(0, 3);
+    const bodyParas = rawParas.length ? rawParas : [info.plain];
+    const headingLabel = !info.isTitleless
+      ? note.title
+      : (info.maturity === 'growing' ? '摘录与思辨' : '即时切片');
+
+    const parasHtml = q
+      ? `<p>${hitHtml || escapeHtml(info.plain.slice(0, 160))}</p>`
+      : bodyParas.map((p, pi) => {
+          const clipped = p.length > 150 ? p.slice(0, 150) + '…' : p;
+          const cls = (info.isTitleless && info.firstQuote && pi === 0) ? ' class="dia-quote-p"' : '';
+          return `<p${cls}>${escapeHtml(clipped)}</p>`;
+        }).join('');
+
+    const innerHtml = `
+      <div class="dia-heading">
+        <h2 class="dia-heading-title">${freshDot}${escapeHtml(headingLabel)}</h2>
+        <span class="dia-heading-num">No.${String(note.number).padStart(2, '0')}</span>
+      </div>
+      <div class="dia-body">${parasHtml}</div>
+    `;
 
     const linkInfo = findNoteLinks(note, state.notes.filter((x) => !x._virtual));
     const totalLinks = linkInfo.outbound.length + linkInfo.backlinks.length;
@@ -654,9 +656,12 @@ function renderFeed(flipNewNoteNum = null) {
     return `${monthHeader}
       <article class="note-entry" id="feed-entry-${note.number}" data-open-stack="${note.number}" style="--note-weight:${noteWeight.toFixed(3)};--patina:${patina.score};--hour-track:${hourTrack};--gravity:${gravity.toFixed(3)};--age-patina:${agePatina.toFixed(3)};">
         ${pencil}${innerHtml}
-        <div class="entry-tags">
-          ${visibleTags.map((t) => `<button class="entry-tag-btn" data-tag="${escapeHtml(t)}">#${escapeHtml(t)}</button>`).join('')}
-          ${patinaBadge}<span class="entry-bytes">${glyphSvg}NO.${String(note.number).padStart(2, '0')} · ${byteStr} · ${shortNoteHash(note)}</span>
+        <div class="dia-index">
+          <div class="dia-index-head">${formatDate(note.created_at)}${note.comments ? ` · 追记 ${note.comments}` : ''}</div>
+          <div class="dia-index-row">
+            ${visibleTags.map((t) => `<button class="entry-tag-btn" data-tag="${escapeHtml(t)}">${escapeHtml(t)}</button>`).join('')}
+            <span class="dia-index-meta">${glyphSvg}${matCode} · ${byteStr}${patina.visits >= 2 ? ` · ${patina.visits}×` : ''}</span>
+          </div>
         </div>
       </article>
     `;

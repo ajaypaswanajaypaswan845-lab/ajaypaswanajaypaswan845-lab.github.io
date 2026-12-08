@@ -588,3 +588,248 @@ mark.hit { background: var(--mark-bg); color: var(--ink); padding: 0 2px; border
   position: relative;
   z-index: 1;
 }
+
+
+/* ============================================
+   V19 DIA STUDIO / PROCESS — FULL-BLEED 3-COLUMN BOOK-PAGE GRID
+   Zero cards, zero borders, single classical serif (weight 400), hanging titles, p+p 30px indent
+   ============================================ */
+body {
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+  font-weight: 400;
+  line-height: 1.68;
+  letter-spacing: 0.005em;
+}
+[data-theme="dark"] body {
+  font-weight: 400;
+  letter-spacing: 0.015em;
+}
+
+.shell,
+body.sparse-feed .shell {
+  max-width: 100%;
+  margin: 0;
+  padding: 28px clamp(24px, 3.8vw, 64px) calc(var(--unit) * 6);
+}
+
+/* Balanced editorial hero stage so WebGL sculpture & 3-column spread flow like an exhibition catalog */
+.hero-stage {
+  min-height: 44vh;
+  margin-bottom: clamp(36px, 5vh, 64px);
+  padding-bottom: 16px;
+}
+.hero-sculpture-canvas {
+  inset: -28px 0 0 0;
+  width: 100%;
+  height: calc(100% + 28px);
+}
+
+/* Quiet single-serif masthead (no shouting bold) */
+.site-name {
+  font-family: var(--font-sans);
+  font-size: clamp(22px, 2.2vw, 28px);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.site-tagline {
+  font-family: var(--font-serif-italic);
+  font-style: italic;
+  font-size: 15.5px;
+  font-weight: 400;
+}
+.now-line {
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+  font-weight: 400;
+  line-height: 1.65;
+  padding-left: 30px;
+  margin-top: 8px;
+  color: var(--ink-soft);
+}
+
+/* Disable rounded hover-plate box to keep 100% Dia Studio zero-decoration purity */
+.hover-plate {
+  display: none !important;
+}
+
+/* Full-Bleed Equal-Width 3-Column Book Spread */
+.stream {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: clamp(36px, 4.2vw, 72px);
+  row-gap: clamp(48px, 6.5vh, 84px);
+  align-items: start;
+}
+@media (max-width: 1080px) {
+  .stream { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .stream { grid-template-columns: 1fr; }
+}
+
+.month-divider {
+  grid-column: 1 / -1;
+  border-bottom: none;
+  margin: 12px 0 -16px;
+  padding: 0;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+/* Pure Book Column Entry: ZERO background, ZERO border, ZERO radius */
+.note-entry {
+  margin-inline: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none !important;
+  gap: 0;
+  transition: opacity 0.2s ease;
+}
+.note-entry::before,
+.note-entry::after {
+  display: none !important;
+}
+.stream:hover .note-entry:not(:hover) {
+  opacity: 0.45;
+}
+
+/* Hanging Running-Head Title: exact same font-size as body, weight 400, muted grey, flush far-left */
+.dia-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 6px 0;
+  padding-left: 0;
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+  font-weight: 400;
+  line-height: 1.68;
+  color: var(--ink-muted);
+  transition: color 0.16s ease;
+}
+.note-entry:hover .dia-heading {
+  color: var(--ink);
+}
+.dia-heading-title {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: inherit;
+}
+.dia-heading-num {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+  opacity: 0.72;
+  white-space: nowrap;
+}
+
+/* Indented Book Prose Block (30px left push under hanging title) */
+.dia-body {
+  padding-left: 30px;
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+  font-weight: 400;
+  line-height: 1.68;
+  color: var(--ink);
+}
+.dia-body p {
+  margin: 0;
+  line-height: 1.68;
+}
+.dia-body p + p {
+  text-indent: 30px;
+}
+.dia-quote-p {
+  color: var(--ink-soft);
+}
+
+/* Borderless, Bulletless 30px Indented Directory / Index Table */
+.dia-index {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 400;
+  line-height: 1.65;
+}
+.dia-index-head {
+  color: var(--ink-muted);
+  padding-left: 0;
+  font-size: 14.5px;
+}
+.dia-index-row {
+  padding-left: 30px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  color: var(--ink-soft);
+}
+.dia-index-row .entry-tag-btn {
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink-soft);
+}
+.dia-index-row .entry-tag-btn:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.dia-index-meta {
+  color: var(--ink-muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Book-Style Zero Paragraph Gap + 30px First-Line Indent inside Reading Panes too */
+.pane-title {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink-muted);
+  margin: 0 0 10px 0;
+}
+.pane .md {
+  padding-left: 30px;
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+  font-weight: 400;
+  line-height: 1.72;
+}
+.pane .md p {
+  margin: 0;
+  line-height: 1.72;
+}
+.pane .md p + p {
+  text-indent: 30px;
+}
+.pane .md h1, .pane .md h2, .pane .md h3 {
+  font-family: var(--font-sans);
+  font-size: 15.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink-muted);
+  margin: 24px 0 6px -30px;
+}
+.pane .md blockquote {
+  margin: 12px 0;
+  padding: 0 0 0 30px;
+  border-left: none;
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-size: 15.5px;
+  color: var(--ink-soft);
+}
