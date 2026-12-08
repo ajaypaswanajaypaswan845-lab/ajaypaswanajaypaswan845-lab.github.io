@@ -1,12 +1,13 @@
 // dia.studio Two-Stage Visual Works Exhibition Controller (Index Grid -> Full-Bleed Detail Stage)
 import { escapeHtml, formatDate, analyzeNote } from '../config.js';
 import { playTick, playPaperLift, playPaperSettle } from '../sound.js';
-import { BUILTIN_WORKS, createHeroSculpture, createSculptureSpace, createDomainWarpStudy } from '../works/index.js';
+import { BUILTIN_WORKS, createHeroSculpture, createSculptureSpace, createDomainWarpStudy, createFatigueRigWork } from '../works/index.js';
 import { state, $, collectCitationPairs, bus } from '../store.js';
 
 let curlWork = null;
 let sculptureSpace = null;
 let warpWork = null;
+let fatigueWork = null;
 let activeWorkKey = 'curl';
 
 function getAllVisualWorks() {
@@ -37,6 +38,8 @@ function stopAllExhibitionWorks() {
   if (curlWork) curlWork.setFrozen(true);
   if (sculptureSpace) sculptureSpace.close();
   if (warpWork) warpWork.stop();
+  if (fatigueWork) fatigueWork.stop();
+  const rigTel = $('workRigTelemetry'); if (rigTel) rigTel.classList.remove('visible');
 }
 
 export function renderWorksGrid() {
@@ -87,7 +90,7 @@ function openWorkDetail(idx) {
   $('placardMetaHead').textContent = 'Medium';
   $('placardMetaRow').textContent = work.medium;
 
-  const canvasMap = { curl: $('workCanvasCurl'), nebula: $('workCanvasNebula'), warp: $('workCanvasWarp') };
+  const canvasMap = { curl: $('workCanvasCurl'), nebula: $('workCanvasNebula'), warp: $('workCanvasWarp'), fatigue: $('workCanvasFatigue') };
   Object.values(canvasMap).forEach((el) => { if (el) el.classList.remove('active'); });
   const detailImg = $('workDetailImg');
   if (detailImg) { detailImg.classList.remove('active'); detailImg.removeAttribute('src'); }
@@ -111,6 +114,9 @@ function openWorkDetail(idx) {
       sculptureSpace.open(state.notes, pairs);
     } else if (activeWorkKey === 'warp' && warpWork) {
       warpWork.start((state.notes.length + activeWorkIdx + 1) * 1.37);
+    } else if (activeWorkKey === 'fatigue' && fatigueWork) {
+      const rigTel = $('workRigTelemetry'); if (rigTel) rigTel.classList.add('visible');
+      fatigueWork.start();
     }
   });
 }
@@ -165,6 +171,7 @@ export function initWorksGallery() {
     }
   );
   warpWork = createDomainWarpStudy(warpCanvas);
+  fatigueWork = createFatigueRigWork($('workCanvasFatigue'), (txt) => { const el = $('workRigTelemetry'); if (el) el.textContent = txt; });
   if (warpCanvas) {
     warpCanvas.addEventListener('click', () => {
       if (activeWorkKey === 'warp' && warpWork) { playTick(1520, 0.02); warpWork.mutate(); }
