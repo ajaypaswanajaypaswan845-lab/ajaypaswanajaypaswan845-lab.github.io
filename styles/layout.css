@@ -833,3 +833,50 @@ body.sparse-feed .shell {
   font-size: 15.5px;
   color: var(--ink-soft);
 }
+
+
+/* ============================================
+   V20 PURE DIA BOOK SPREAD HOMEPAGE + DIA.STUDIO/WORK EXHIBITION GALLERY
+   ============================================ */
+.masthead {
+  margin-bottom: clamp(40px, 6vh, 72px);
+}
+.work-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  pointer-events: auto;
+}
+.work-tab {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 400;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: color 0.16s ease;
+}
+.work-tab:hover {
+  color: var(--ink-soft);
+}
+.work-tab.active {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.work-case-sheet {
+  left: 28px;
+  right: auto;
+  bottom: 32px;
+  width: min(360px, calc(100vw - 56px));
+  background: var(--bg-glass);
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 18px 20px;
+  pointer-events: none;
+}

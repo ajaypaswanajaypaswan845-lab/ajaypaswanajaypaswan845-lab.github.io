@@ -67,6 +67,7 @@ import {
 import {
   createHeroSculpture,
   createSculptureSpace,
+  createDomainWarpStudy,
   createComposerInkShader
 } from './webgl.js';
 
@@ -106,8 +107,10 @@ const state = {
 };
 
 const $ = (id) => document.getElementById(id);
-let heroSculpture = null;
+let curlWork = null;
 let sculptureSpace = null;
+let warpWork = null;
+let activeWorkKey = 'curl';
 let composerShader = null;
 
 let toastTimer = null;
@@ -342,7 +345,6 @@ function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
   storageSet('notes_theme', theme);
   applyContinuousSolarLight();
-  if (heroSculpture) heroSculpture.renderOnce();
 }
 
 function initSound() {
@@ -370,14 +372,68 @@ function collectCitationPairs() {
   return pairs;
 }
 
-function openSculptureOverlay() {
+const WORK_CASE_STUDIES = {
+  curl: {
+    code: 'WORK 01 / 03',
+    title: 'Curl-Noise 粒子雕塑',
+    excerpt: '9,600 颗松烟墨与琥珀金粒子按实时 GitHub Issues 引力核心流动，互引关系化作光弧。移动光标可微扰空间流场。',
+    metaHead: 'Algorithm · Input',
+    metaRow: 'GPU Curl Noise · Live Notes & Citation Arcs'
+  },
+  nebula: {
+    code: 'WORK 02 / 03',
+    title: '360° 思维星云',
+    excerpt: '将全部笔记展开为可 360° 拖拽旋转、滚轮缩放的立体星云。悬停任意粒子簇预览内容，点击直接进入阅读面板。',
+    metaHead: 'Interaction · Topology',
+    metaRow: '3D Orbital Cloud · Hover to Preview · Click to Read'
+  },
+  warp: {
+    code: 'WORK 03 / 03',
+    title: '域翘曲水墨等高线',
+    excerpt: '基于多层 Domain Warping 噪波实时演算的流动水墨与地形等高线。移动光标牵引墨流，点击画布切换下一组数学种子。',
+    metaHead: 'Shader · Study',
+    metaRow: 'GLSL Domain Warping · Click Canvas to Mutate Seed'
+  }
+};
+
+function stopAllExhibitionWorks() {
+  if (curlWork) curlWork.setFrozen(true);
+  if (sculptureSpace) sculptureSpace.close();
+  if (warpWork) warpWork.stop();
+}
+
+function switchExhibitionWork(key = 'curl') {
+  activeWorkKey = WORK_CASE_STUDIES[key] ? key : 'curl';
+  stopAllExhibitionWorks();
+  const nav = $('workNav');
+  if (nav) {
+    nav.querySelectorAll('.work-tab').forEach((b) => b.classList.toggle('active', b.getAttribute('data-work') === activeWorkKey));
+  }
+  const spec = WORK_CASE_STUDIES[activeWorkKey];
+  $('placardCode').textContent = spec.code;
+  $('placardTitle').textContent = spec.title;
+  $('placardExcerpt').textContent = spec.excerpt;
+  $('placardMetaHead').textContent = spec.metaHead;
+  $('placardMetaRow').textContent = spec.metaRow;
+
+  const pairs = collectCitationPairs();
+  if (activeWorkKey === 'curl' && curlWork) {
+    curlWork.setNotes(state.notes, pairs);
+    curlWork.setFrozen(false);
+  } else if (activeWorkKey === 'nebula' && sculptureSpace) {
+    sculptureSpace.open(state.notes, pairs);
+  } else if (activeWorkKey === 'warp' && warpWork) {
+    warpWork.start((state.notes.length + 1) * 1.37);
+  }
+}
+
+function openSculptureOverlay(initialWork = 'curl') {
   const ov = $('sculptureOverlay');
-  if (!ov || !sculptureSpace) return;
+  if (!ov) return;
   closeStack(true);
   ov.classList.add('open');
   ov.setAttribute('aria-hidden', 'false');
-  if (heroSculpture) heroSculpture.setFrozen(true);
-  sculptureSpace.open(state.notes, collectCitationPairs());
+  switchExhibitionWork(initialWork);
 }
 
 function closeSculptureOverlay() {
@@ -385,8 +441,7 @@ function closeSculptureOverlay() {
   if (!ov) return;
   ov.classList.remove('open');
   ov.setAttribute('aria-hidden', 'true');
-  if (sculptureSpace) sculptureSpace.close();
-  if (heroSculpture) heroSculpture.setFrozen(window.scrollY > 220);
+  stopAllExhibitionWorks();
 }
 
 async function loadData() {
@@ -404,7 +459,6 @@ async function loadData() {
     if (tel && state.notes.length) tel.textContent = `ARC—${String(state.notes.length).padStart(2, '0')} // SHA·${shortNoteHash(state.notes[0])} · ${state.solarTag || 'SOL'}`;
   }
   renderAll(false);
-  if (heroSculpture) heroSculpture.setNotes(state.notes, collectCitationPairs());
   handleHashDeepLink();
 }
 
@@ -1883,29 +1937,47 @@ function bindEvents() {
 
 // Boot
 initPenSpotlight($('penSpotlight'));
-heroSculpture = createHeroSculpture($('heroSculptureCanvas'));
+const exhibitionCanvas = $('sculptureSpaceCanvas');
+curlWork = createHeroSculpture(exhibitionCanvas);
+if (curlWork && curlWork.setFrozen) curlWork.setFrozen(true);
 sculptureSpace = createSculptureSpace(
-  $('sculptureSpaceCanvas'),
+  exhibitionCanvas,
   (note) => {
+    if (activeWorkKey !== 'nebula') return;
     if (!note) {
-      $('placardCode').textContent = 'HOVER A NEBULA';
-      $('placardTitle').textContent = '拖动旋转 360° 思维星云';
-      $('placardExcerpt').textContent = '将光标停在任意翻涌的粒子簇上，即可预览对应笔记并点击进入阅读。';
+      const spec = WORK_CASE_STUDIES.nebula;
+      $('placardCode').textContent = spec.code;
+      $('placardTitle').textContent = spec.title;
+      $('placardExcerpt').textContent = spec.excerpt;
       return;
     }
     const info = analyzeNote(note);
-    $('placardCode').textContent = `ARC—${String(note.number).padStart(2, '0')} · ${formatDate(note.created_at)}`;
+    $('placardCode').textContent = `No.${String(note.number).padStart(2, '0')} · ${formatDate(note.created_at)}`;
     $('placardTitle').textContent = info.displayTitle;
     $('placardExcerpt').textContent = info.plain.slice(0, 120);
   },
   (note) => {
+    if (activeWorkKey !== 'nebula') return;
     closeSculptureOverlay();
     openStackWith(note.number, null);
   }
 );
+warpWork = createDomainWarpStudy(exhibitionCanvas);
+if (exhibitionCanvas) {
+  exhibitionCanvas.addEventListener('click', () => {
+    if (activeWorkKey === 'warp' && warpWork) { playTick(1520, 0.02); warpWork.mutate(); }
+  });
+}
+const workNavEl = $('workNav');
+if (workNavEl) {
+  workNavEl.addEventListener('click', (e) => {
+    const tab = e.target.closest('[data-work]');
+    if (!tab) return;
+    playTick(1600, 0.02);
+    switchExhibitionWork(tab.getAttribute('data-work'));
+  });
+}
 composerShader = createComposerInkShader($('composerShaderCanvas'));
-const heroCue = $('heroScrollCue');
-if (heroCue) heroCue.addEventListener('click', () => { const f = $('mainFeed'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 const closeSc = $('closeSculptureBtn');
 if (closeSc) closeSc.addEventListener('click', closeSculptureOverlay);
 const jumpSc = $('sculptureRandomJumpBtn');

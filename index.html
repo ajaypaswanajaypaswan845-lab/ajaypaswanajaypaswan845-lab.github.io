@@ -27,9 +27,7 @@
   <div class="vernier-label" id="vernierLabel"></div>
 
   <div class="shell">
-    <section class="hero-stage" id="heroStage">
-      <canvas class="hero-sculpture-canvas" id="heroSculptureCanvas" aria-hidden="true"></canvas>
-      <header class="masthead">
+    <header class="masthead">
       <div class="maison-care-strip">
         <span class="maison-stitches" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         <span class="care-label" id="archiveTelemetry">ARC // RAW · WORKING IN PUBLIC</span>
@@ -57,9 +55,7 @@
         <span id="nowStatusText">正在用这个页面做日常思考沉淀，顺便等几个同频的人。</span>
         <button class="now-edit-btn" id="editNowBtn">修改</button>
       </p>
-      </header>
-      <button type="button" class="hero-scroll-cue" id="heroScrollCue">↓ SCROLL TO ARCHIVE</button>
-    </section>
+    </header>
 
     <div class="active-context" id="activeContext">
       <span id="activeFilterText" style="color:var(--ink);"></span>
@@ -125,7 +121,7 @@
         </button>
         <button class="dock-btn" id="dockRandomBtn" aria-label="随机漫步">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
-          <span class="dock-tip">随机漫步</span>
+          <span class="dock-tip">可视化作品展</span>
         </button>
         <button class="dock-btn" id="dockSoundBtn" aria-label="触觉微音效">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
@@ -154,20 +150,32 @@
   </div>
 
 
-  <!-- V18 Full-Screen 360° 3D Interactive Thought Sculpture Space -->
+  <!-- V20 Visual Works Exhibition (dia.studio/work/primary Case-Study Gallery) -->
   <div class="sculpture-overlay" id="sculptureOverlay" aria-hidden="true">
     <canvas class="sculpture-space-canvas" id="sculptureSpaceCanvas"></canvas>
     <div class="sculpture-hud-top">
-      <span class="care-label">3D THOUGHT SCULPTURE // DRAG TO ORBIT · WHEEL TO ZOOM</span>
-      <div style="display:flex;align-items:center;gap:14px;">
-        <button type="button" class="care-link" id="sculptureRandomJumpBtn">随机跳入一篇 ↗</button>
-        <button type="button" class="care-link" id="closeSculptureBtn">退出 ESC</button>
+      <div class="work-nav" id="workNav" role="tablist" aria-label="可视化作品展">
+        <button type="button" class="work-tab active" data-work="curl">01 · Curl-Noise 粒子雕塑</button>
+        <button type="button" class="work-tab" data-work="nebula">02 · 360° 思维星云</button>
+        <button type="button" class="work-tab" data-work="warp">03 · 域翘曲水墨等高线</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:18px;">
+        <button type="button" class="care-link" id="sculptureRandomJumpBtn">随机读一篇 ↗</button>
+        <button type="button" class="care-link" id="closeSculptureBtn">关闭 ESC</button>
       </div>
     </div>
-    <aside class="sculpture-placard" id="sculpturePlacard">
-      <div class="care-label" id="placardCode">HOVER A NEBULA</div>
-      <div class="placard-title" id="placardTitle">拖动旋转 360° 思维星云</div>
-      <div class="placard-excerpt" id="placardExcerpt">将光标停在任意翻涌的粒子簇上，即可预览对应笔记并点击进入阅读。</div>
+    <aside class="sculpture-placard work-case-sheet" id="sculpturePlacard">
+      <div class="dia-heading" style="margin-bottom:4px;">
+        <span id="placardTitle">Curl-Noise 粒子雕塑</span>
+        <span class="dia-heading-num" id="placardCode">WORK 01 / 03</span>
+      </div>
+      <div class="dia-body" style="font-size:14.5px;line-height:1.62;">
+        <p id="placardExcerpt">9,600 颗松烟墨与琥珀金粒子按实时 GitHub Issues 引力场流动，移动光标扰动流场，点击上方切换不同生成作品。</p>
+      </div>
+      <div class="dia-index" style="margin-top:12px;">
+        <div class="dia-index-head" id="placardMetaHead">Medium</div>
+        <div class="dia-index-row" id="placardMetaRow">WebGL GLSL · Real-time Generative Study</div>
+      </div>
     </aside>
   </div>
 
