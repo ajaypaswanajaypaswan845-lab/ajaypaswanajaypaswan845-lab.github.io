@@ -55,11 +55,10 @@ export function renderWorksGrid() {
     return `
       <button type="button" class="work-tile" data-open-work="${idx}">
         <div class="work-tile-frame">${coverHtml}</div>
-        <div class="work-tile-meta">
-          <span>${escapeHtml(w.title)}</span>
-          <span class="dia-heading-num">${escapeHtml(w.num)} · ${escapeHtml(w.year)}</span>
+        <div class="work-tile-meta" title="${escapeHtml(w.title)}">
+          <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(w.title)}</span>
         </div>
-        <div class="work-tile-sub">${escapeHtml(w.medium)}</div>
+        <div class="work-tile-sub">${escapeHtml(w.num)} · ${escapeHtml(w.year)}</div>
       </button>
     `;
   }).join('');
