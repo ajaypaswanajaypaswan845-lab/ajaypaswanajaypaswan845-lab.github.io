@@ -9,6 +9,8 @@ let sculptureSpace = null;
 let warpWork = null;
 let fatigueWork = null;
 let activeWorkKey = 'curl';
+let currentWorksList = [];
+let activeWorkIdx = -1;
 
 function getAllVisualWorks() {
   const list = [...BUILTIN_WORKS];
