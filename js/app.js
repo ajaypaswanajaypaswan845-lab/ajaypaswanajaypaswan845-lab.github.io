@@ -2,6 +2,7 @@
 import {
   CONFIG,
   FALLBACK_NOTES,
+  VISUAL_WORKS,
   escapeHtml,
   formatDate,
   formatDateTime,
@@ -68,7 +69,8 @@ import {
   createHeroSculpture,
   createSculptureSpace,
   createDomainWarpStudy,
-  createComposerInkShader
+  createComposerInkShader,
+  renderWebGLPosterLayer
 } from './webgl.js';
 
 function loadSessionReadSet() {
@@ -372,29 +374,48 @@ function collectCitationPairs() {
   return pairs;
 }
 
-const WORK_CASE_STUDIES = {
-  curl: {
-    code: 'WORK 01 / 03',
-    title: 'Curl-Noise 粒子雕塑',
-    excerpt: '9,600 颗松烟墨与琥珀金粒子按实时 GitHub Issues 引力核心流动，互引关系化作光弧。移动光标可微扰空间流场。',
-    metaHead: 'Algorithm · Input',
-    metaRow: 'GPU Curl Noise · Live Notes & Citation Arcs'
-  },
-  nebula: {
-    code: 'WORK 02 / 03',
-    title: '360° 思维星云',
-    excerpt: '将全部笔记展开为可 360° 拖拽旋转、滚轮缩放的立体星云。悬停任意粒子簇预览内容，点击直接进入阅读面板。',
-    metaHead: 'Interaction · Topology',
-    metaRow: '3D Orbital Cloud · Hover to Preview · Click to Read'
-  },
-  warp: {
-    code: 'WORK 03 / 03',
-    title: '域翘曲水墨等高线',
-    excerpt: '基于多层 Domain Warping 噪波实时演算的流动水墨与地形等高线。移动光标牵引墨流，点击画布切换下一组数学种子。',
-    metaHead: 'Shader · Study',
-    metaRow: 'GLSL Domain Warping · Click Canvas to Mutate Seed'
+const workThumbCache = new Map();
+let currentWorksList = [];
+let activeWorkIdx = -1;
+
+function getAllVisualWorks() {
+  const list = [...VISUAL_WORKS];
+  // Automatically pull any GitHub Issue labeled `work` or `visual` that contains an image
+  state.notes.filter((n) => !n._virtual).forEach((note) => {
+    const labels = (note.labels || []).map((l) => (typeof l === 'string' ? l : l.name).toLowerCase());
+    if (!labels.includes('work') && !labels.includes('visual')) return;
+    const imgMatch = (note.body || '').match(/!\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/);
+    if (!imgMatch) return;
+    const info = analyzeNote(note);
+    list.push({
+      id: `issue-${note.number}`,
+      num: String(list.length + 1).padStart(2, '0'),
+      title: info.displayTitle,
+      year: formatDate(note.created_at).slice(0, 4),
+      medium: labels.filter((x) => x !== 'work' && x !== 'visual').join(' · ') || 'Visual Archive',
+      type: 'image',
+      src: imgMatch[1],
+      summary: info.plain.slice(0, 90),
+      detail: info.plain
+    });
+  });
+  return list;
+}
+
+function getOrCreateWorkThumb(work) {
+  if (work.type === 'image') return work.src;
+  const themeKey = `${work.id}:${document.documentElement.getAttribute('data-theme') || 'light'}`;
+  if (workThumbCache.has(themeKey)) return workThumbCache.get(themeKey);
+  const stock = document.documentElement.getAttribute('data-theme') === 'dark' ? 'charcoal' : 'cream';
+  const glLayer = renderWebGLPosterLayer(720, 450, `${work.id}:${work.title}:${work.summary}`, Number(work.num) || 1, stock);
+  if (glLayer && glLayer.canvas) {
+    const url = glLayer.canvas.toDataURL('image/png');
+    glLayer.canvas.width = 0; glLayer.canvas.height = 0;
+    workThumbCache.set(themeKey, url);
+    return url;
   }
-};
+  return '';
+}
 
 function stopAllExhibitionWorks() {
   if (curlWork) curlWork.setFrozen(true);
@@ -402,23 +423,69 @@ function stopAllExhibitionWorks() {
   if (warpWork) warpWork.stop();
 }
 
-function switchExhibitionWork(key = 'curl') {
-  activeWorkKey = WORK_CASE_STUDIES[key] ? key : 'curl';
+function renderWorksGrid() {
+  const grid = $('worksGrid');
+  if (!grid) return;
+  currentWorksList = getAllVisualWorks();
+  grid.innerHTML = currentWorksList.map((w, idx) => {
+    const thumb = getOrCreateWorkThumb(w);
+    return `
+      <button type="button" class="work-tile" data-open-work="${idx}">
+        <div class="work-tile-frame">
+          ${thumb ? `<img class="work-tile-img" src="${thumb}" alt="${escapeHtml(w.title)}" loading="lazy" />` : ''}
+        </div>
+        <div class="work-tile-meta">
+          <span>${escapeHtml(w.title)}</span>
+          <span class="dia-heading-num">${escapeHtml(w.num)} · ${escapeHtml(w.year)}</span>
+        </div>
+        <div class="work-tile-sub">${escapeHtml(w.medium)}</div>
+      </button>
+    `;
+  }).join('');
+}
+
+function showWorksIndex() {
   stopAllExhibitionWorks();
-  const nav = $('workNav');
-  if (nav) {
-    nav.querySelectorAll('.work-tab').forEach((b) => b.classList.toggle('active', b.getAttribute('data-work') === activeWorkKey));
-  }
-  const spec = WORK_CASE_STUDIES[activeWorkKey];
-  $('placardCode').textContent = spec.code;
-  $('placardTitle').textContent = spec.title;
-  $('placardExcerpt').textContent = spec.excerpt;
-  $('placardMetaHead').textContent = spec.metaHead;
-  $('placardMetaRow').textContent = spec.metaRow;
+  activeWorkIdx = -1;
+  const ov = $('sculptureOverlay');
+  if (ov) ov.classList.remove('in-detail');
+  $('worksBackBtn').textContent = 'Visual Works';
+  $('worksSubLabel').textContent = `INDEX (${String(currentWorksList.length).padStart(2, '0')}) · CLICK ANY WORK TO ENTER`;
+}
+
+function openWorkDetail(idx) {
+  if (!currentWorksList.length) currentWorksList = getAllVisualWorks();
+  activeWorkIdx = ((idx % currentWorksList.length) + currentWorksList.length) % currentWorksList.length;
+  const work = currentWorksList[activeWorkIdx];
+  if (!work) return;
+
+  stopAllExhibitionWorks();
+  const ov = $('sculptureOverlay');
+  if (ov) ov.classList.add('in-detail');
+  $('worksBackBtn').textContent = '← 返回全部作品';
+  $('worksSubLabel').textContent = `${work.num} / ${String(currentWorksList.length).padStart(2, '0')} · ${work.title}`;
+
+  $('placardTitle').textContent = work.title;
+  $('placardCode').textContent = `${work.num} · ${work.year}`;
+  $('placardExcerpt').textContent = work.detail || work.summary;
+  $('placardMetaHead').textContent = 'Medium';
+  $('placardMetaRow').textContent = work.medium;
 
   const canvasMap = { curl: $('workCanvasCurl'), nebula: $('workCanvasNebula'), warp: $('workCanvasWarp') };
-  Object.entries(canvasMap).forEach(([k, el]) => { if (el) el.classList.toggle('active', k === activeWorkKey); });
+  Object.values(canvasMap).forEach((el) => { if (el) el.classList.remove('active'); });
+  const detailImg = $('workDetailImg');
+  if (detailImg) { detailImg.classList.remove('active'); detailImg.removeAttribute('src'); }
 
+  if (work.type === 'image' && detailImg) {
+    activeWorkKey = 'image';
+    detailImg.src = work.src;
+    detailImg.alt = work.title;
+    detailImg.classList.add('active');
+    return;
+  }
+
+  activeWorkKey = work.webglKey || 'curl';
+  if (canvasMap[activeWorkKey]) canvasMap[activeWorkKey].classList.add('active');
   const pairs = collectCitationPairs();
   requestAnimationFrame(() => {
     if (activeWorkKey === 'curl' && curlWork) {
@@ -427,24 +494,25 @@ function switchExhibitionWork(key = 'curl') {
     } else if (activeWorkKey === 'nebula' && sculptureSpace) {
       sculptureSpace.open(state.notes, pairs);
     } else if (activeWorkKey === 'warp' && warpWork) {
-      warpWork.start((state.notes.length + 1) * 1.37);
+      warpWork.start((state.notes.length + activeWorkIdx + 1) * 1.37);
     }
   });
 }
 
-function openSculptureOverlay(initialWork = 'curl') {
+function openSculptureOverlay() {
   const ov = $('sculptureOverlay');
   if (!ov) return;
   closeStack(true);
+  renderWorksGrid();
+  showWorksIndex();
   ov.classList.add('open');
   ov.setAttribute('aria-hidden', 'false');
-  switchExhibitionWork(initialWork);
 }
 
 function closeSculptureOverlay() {
   const ov = $('sculptureOverlay');
   if (!ov) return;
-  ov.classList.remove('open');
+  ov.classList.remove('open', 'in-detail');
   ov.setAttribute('aria-hidden', 'true');
   stopAllExhibitionWorks();
 }
@@ -1951,10 +2019,8 @@ sculptureSpace = createSculptureSpace(
   (note) => {
     if (activeWorkKey !== 'nebula') return;
     if (!note) {
-      const spec = WORK_CASE_STUDIES.nebula;
-      $('placardCode').textContent = spec.code;
-      $('placardTitle').textContent = spec.title;
-      $('placardExcerpt').textContent = spec.excerpt;
+      const w = currentWorksList[activeWorkIdx];
+      if (w) { $('placardCode').textContent = `${w.num} · ${w.year}`; $('placardTitle').textContent = w.title; $('placardExcerpt').textContent = w.detail || w.summary; }
       return;
     }
     const info = analyzeNote(note);
@@ -1974,15 +2040,25 @@ if (warpCanvas) {
     if (activeWorkKey === 'warp' && warpWork) { playTick(1520, 0.02); warpWork.mutate(); }
   });
 }
-const workNavEl = $('workNav');
-if (workNavEl) {
-  workNavEl.addEventListener('click', (e) => {
-    const tab = e.target.closest('[data-work]');
-    if (!tab) return;
-    playTick(1600, 0.02);
-    switchExhibitionWork(tab.getAttribute('data-work'));
+const worksGridEl = $('worksGrid');
+if (worksGridEl) {
+  worksGridEl.addEventListener('click', (e) => {
+    const tile = e.target.closest('[data-open-work]');
+    if (!tile) return;
+    playPaperLift();
+    openWorkDetail(Number(tile.getAttribute('data-open-work')));
   });
 }
+const worksBackBtn = $('worksBackBtn');
+if (worksBackBtn) {
+  worksBackBtn.addEventListener('click', () => {
+    if ($('sculptureOverlay').classList.contains('in-detail')) { playPaperSettle(); showWorksIndex(); }
+  });
+}
+const prevWorkBtn = $('workPrevBtn');
+if (prevWorkBtn) prevWorkBtn.addEventListener('click', () => { playTick(1480, 0.02); openWorkDetail(activeWorkIdx - 1); });
+const nextWorkBtn = $('workNextBtn');
+if (nextWorkBtn) nextWorkBtn.addEventListener('click', () => { playTick(1680, 0.02); openWorkDetail(activeWorkIdx + 1); });
 composerShader = createComposerInkShader($('composerShaderCanvas'));
 const closeSc = $('closeSculptureBtn');
 if (closeSc) closeSc.addEventListener('click', closeSculptureOverlay);

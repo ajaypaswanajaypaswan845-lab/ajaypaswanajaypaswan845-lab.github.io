@@ -242,3 +242,43 @@ export function findNoteLinks(note, allNotes) {
 
   return { outbound, backlinks, sharedTagNotes };
 }
+
+
+// V21 Visual Works Catalog (dia.studio index -> detail structure)
+// Add your own images/videos anytime by appending { id, num, title, year, medium, type: 'image', src: 'https://...', summary, note }
+// Or simply publish a GitHub Issue with label `work` or `visual` containing an image!
+export const VISUAL_WORKS = [
+  {
+    id: 'curl',
+    num: '01',
+    title: 'Curl-Noise 粒子雕塑',
+    year: '2026',
+    medium: 'WebGL · GPU Curl Noise',
+    type: 'webgl',
+    webglKey: 'curl',
+    summary: '9,600 颗松烟墨与琥珀金粒子按实时笔记引力场流动，互引关系化作光弧。',
+    detail: '基于三维旋度噪声（Curl Noise）与笔记引文拓扑实时驱动的分子云雕塑。移动光标可轻柔扰动空间流场。'
+  },
+  {
+    id: 'nebula',
+    num: '02',
+    title: '360° 思维星云',
+    year: '2026',
+    medium: 'WebGL · 3D Interactive Space',
+    type: 'webgl',
+    webglKey: 'nebula',
+    summary: '可 360° 拖拽旋转与缩放的立体思维星云，悬停预览，点击直达阅读。',
+    detail: '所有公开笔记按黄金角螺旋展开为立体粒子星云，彼此引用的条目以细丝相连。拖拽旋转，滚轮缩放，点击任意星云即可切入正文。'
+  },
+  {
+    id: 'warp',
+    num: '03',
+    title: '域翘曲水墨等高线',
+    year: '2026',
+    medium: 'GLSL · Domain Warping',
+    type: 'webgl',
+    webglKey: 'warp',
+    summary: '多层 Domain Warping 实时演算的流动水墨与地形等高线研究。',
+    detail: '以当前笔记数量与文本熵为数学种子，实时生成不断缓慢演化的宣纸水墨与等高线。点击画布即可切换下一组随机种子。'
+  }
+];

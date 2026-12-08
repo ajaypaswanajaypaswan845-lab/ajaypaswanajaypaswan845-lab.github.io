@@ -150,35 +150,48 @@
   </div>
 
 
-  <!-- V20 Visual Works Exhibition (dia.studio/work/primary Case-Study Gallery) -->
-  <div class="sculpture-overlay" id="sculptureOverlay" aria-hidden="true">
-    <canvas class="sculpture-space-canvas work-canvas active" id="workCanvasCurl"></canvas>
-    <canvas class="sculpture-space-canvas work-canvas" id="workCanvasNebula"></canvas>
-    <canvas class="sculpture-space-canvas work-canvas" id="workCanvasWarp"></canvas>
-    <div class="sculpture-hud-top">
-      <div class="work-nav" id="workNav" role="tablist" aria-label="可视化作品展">
-        <button type="button" class="work-tab active" data-work="curl">01 · Curl-Noise 粒子雕塑</button>
-        <button type="button" class="work-tab" data-work="nebula">02 · 360° 思维星云</button>
-        <button type="button" class="work-tab" data-work="warp">03 · 域翘曲水墨等高线</button>
+  <!-- V21 dia.studio Style Full-Screen Visual Works Gallery (Index Grid -> Full-Bleed Case Study) -->
+  <div class="sculpture-overlay works-overlay" id="sculptureOverlay" aria-hidden="true">
+    <!-- Top Editorial Bar -->
+    <div class="works-topbar">
+      <div style="display:flex;align-items:baseline;gap:16px;">
+        <button type="button" class="work-tab active" id="worksBackBtn">Visual Works</button>
+        <span class="care-label" id="worksSubLabel">INDEX · CLICK ANY WORK TO ENTER</span>
       </div>
       <div style="display:flex;align-items:center;gap:18px;">
-        <button type="button" class="care-link" id="sculptureRandomJumpBtn">随机读一篇 ↗</button>
+        <button type="button" class="care-link" id="sculptureRandomJumpBtn">随机读一篇笔记 ↗</button>
         <button type="button" class="care-link" id="closeSculptureBtn">关闭 ESC</button>
       </div>
     </div>
-    <aside class="sculpture-placard work-case-sheet" id="sculpturePlacard">
-      <div class="dia-heading" style="margin-bottom:4px;">
-        <span id="placardTitle">Curl-Noise 粒子雕塑</span>
-        <span class="dia-heading-num" id="placardCode">WORK 01 / 03</span>
+
+    <!-- Stage 1: Full-Screen Large-Format Visual Grid (like dia.studio/) -->
+    <div class="works-grid-view" id="worksGridView">
+      <div class="works-grid" id="worksGrid"></div>
+    </div>
+
+    <!-- Stage 2: Full-Bleed Work Detail Stage (like dia.studio/work/primary) -->
+    <div class="work-detail-view" id="workDetailView">
+      <div class="work-stage-wrap">
+        <canvas class="sculpture-space-canvas work-canvas" id="workCanvasCurl"></canvas>
+        <canvas class="sculpture-space-canvas work-canvas" id="workCanvasNebula"></canvas>
+        <canvas class="sculpture-space-canvas work-canvas" id="workCanvasWarp"></canvas>
+        <img class="work-detail-img" id="workDetailImg" alt="" />
       </div>
-      <div class="dia-body" style="font-size:14.5px;line-height:1.62;">
-        <p id="placardExcerpt">9,600 颗松烟墨与琥珀金粒子按实时 GitHub Issues 引力场流动，移动光标扰动流场，点击上方切换不同生成作品。</p>
+      <div class="work-detail-sheet">
+        <div class="work-detail-col">
+          <div class="dia-heading"><span id="placardTitle"></span><span class="dia-heading-num" id="placardCode"></span></div>
+          <div class="dia-body"><p id="placardExcerpt"></p></div>
+        </div>
+        <div class="work-detail-col">
+          <div class="dia-heading"><span id="placardMetaHead">Medium</span></div>
+          <div class="dia-body"><p id="placardMetaRow"></p></div>
+        </div>
+        <div class="work-detail-col" style="display:flex;align-items:flex-end;justify-content:flex-end;gap:18px;">
+          <button type="button" class="care-link" id="workPrevBtn">← 上一件</button>
+          <button type="button" class="care-link" id="workNextBtn">下一件 →</button>
+        </div>
       </div>
-      <div class="dia-index" style="margin-top:12px;">
-        <div class="dia-index-head" id="placardMetaHead">Medium</div>
-        <div class="dia-index-row" id="placardMetaRow">WebGL GLSL · Real-time Generative Study</div>
-      </div>
-    </aside>
+    </div>
   </div>
 
   <!-- Cmd+K Palette -->
