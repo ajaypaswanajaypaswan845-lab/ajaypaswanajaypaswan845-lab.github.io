@@ -20,7 +20,7 @@ import {
   saveSessionReadSet, recordPatinaVisit, recordTrailEdge,
   getFilteredNotes, getNextNoteInStream, bus
 } from '../store.js';
-import { setLiftedRow, triggerReturnPulse, pulseOpenPaneIfPresent } from './feed.js';
+import { renderFeed, setLiftedRow, triggerReturnPulse, pulseOpenPaneIfPresent } from './feed.js';
 
 export function renderPathTrail() {
   const trail = $('pathTrail');
