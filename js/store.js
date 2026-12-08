@@ -54,7 +54,7 @@ export const state = {
   token: ''
 };
 
-const $ = (id) => document.getElementById(id);
+export const $ = (id) => document.getElementById(id);
 
 let toastTimer = null;
 export function spawnZenRipple(x, y, amber = false, deep = false) {
