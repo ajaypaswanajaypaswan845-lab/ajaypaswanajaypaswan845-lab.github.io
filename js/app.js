@@ -416,15 +416,20 @@ function switchExhibitionWork(key = 'curl') {
   $('placardMetaHead').textContent = spec.metaHead;
   $('placardMetaRow').textContent = spec.metaRow;
 
+  const canvasMap = { curl: $('workCanvasCurl'), nebula: $('workCanvasNebula'), warp: $('workCanvasWarp') };
+  Object.entries(canvasMap).forEach(([k, el]) => { if (el) el.classList.toggle('active', k === activeWorkKey); });
+
   const pairs = collectCitationPairs();
-  if (activeWorkKey === 'curl' && curlWork) {
-    curlWork.setNotes(state.notes, pairs);
-    curlWork.setFrozen(false);
-  } else if (activeWorkKey === 'nebula' && sculptureSpace) {
-    sculptureSpace.open(state.notes, pairs);
-  } else if (activeWorkKey === 'warp' && warpWork) {
-    warpWork.start((state.notes.length + 1) * 1.37);
-  }
+  requestAnimationFrame(() => {
+    if (activeWorkKey === 'curl' && curlWork) {
+      curlWork.setNotes(state.notes, pairs);
+      curlWork.setFrozen(false);
+    } else if (activeWorkKey === 'nebula' && sculptureSpace) {
+      sculptureSpace.open(state.notes, pairs);
+    } else if (activeWorkKey === 'warp' && warpWork) {
+      warpWork.start((state.notes.length + 1) * 1.37);
+    }
+  });
 }
 
 function openSculptureOverlay(initialWork = 'curl') {
@@ -1937,11 +1942,12 @@ function bindEvents() {
 
 // Boot
 initPenSpotlight($('penSpotlight'));
-const exhibitionCanvas = $('sculptureSpaceCanvas');
-curlWork = createHeroSculpture(exhibitionCanvas);
-if (curlWork && curlWork.setFrozen) curlWork.setFrozen(true);
+const curlCanvas = $('workCanvasCurl');
+const nebulaCanvas = $('workCanvasNebula');
+const warpCanvas = $('workCanvasWarp');
+curlWork = createHeroSculpture(curlCanvas);
 sculptureSpace = createSculptureSpace(
-  exhibitionCanvas,
+  nebulaCanvas,
   (note) => {
     if (activeWorkKey !== 'nebula') return;
     if (!note) {
@@ -1962,9 +1968,9 @@ sculptureSpace = createSculptureSpace(
     openStackWith(note.number, null);
   }
 );
-warpWork = createDomainWarpStudy(exhibitionCanvas);
-if (exhibitionCanvas) {
-  exhibitionCanvas.addEventListener('click', () => {
+warpWork = createDomainWarpStudy(warpCanvas);
+if (warpCanvas) {
+  warpCanvas.addEventListener('click', () => {
     if (activeWorkKey === 'warp' && warpWork) { playTick(1520, 0.02); warpWork.mutate(); }
   });
 }

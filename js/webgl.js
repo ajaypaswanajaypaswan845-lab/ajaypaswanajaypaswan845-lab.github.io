@@ -111,9 +111,9 @@ export function createHeroSculpture(canvas) {
       vec2 screen = vec2(rot.x * persp / uAspect, rot.y * persp);
 
       gl_Position = vec4(screen, clamp(rot.z * 0.2, -0.9, 0.9), 1.0);
-      gl_PointSize = clamp((2.1 + aFresh * 1.35) * persp * uPointScale, 1.6, 5.8);
+      gl_PointSize = clamp((2.6 + aFresh * 1.6) * persp * uPointScale, 2.0, 6.8);
       vFresh = aFresh;
-      vAlpha = clamp((0.36 + 0.52 * smoothstep(2.9, 1.3, depth)) * (0.76 + 0.24 * sin(t * 0.9)), 0.16, 0.88);
+      vAlpha = clamp((0.52 + 0.44 * smoothstep(3.0, 1.2, depth)) * (0.82 + 0.18 * sin(t * 0.9)), 0.32, 0.96);
     }
   `;
 
@@ -152,7 +152,7 @@ export function createHeroSculpture(canvas) {
     precision mediump float;
     uniform vec3 uAccent;
     void main() {
-      gl_FragColor = vec4(uAccent, 0.48);
+      gl_FragColor = vec4(uAccent, 0.68);
     }
   `;
 
@@ -320,7 +320,7 @@ export function createHeroSculpture(canvas) {
 
   function setFrozen(nextFrozen) {
     frozen = Boolean(nextFrozen);
-    canvas.classList.toggle('frozen', frozen);
+    // exhibition-managed pause only
     if (!frozen && !rafId) rafId = requestAnimationFrame(loop);
     if (frozen && rafId) { cancelAnimationFrame(rafId); rafId = null; }
   }
@@ -337,13 +337,8 @@ export function createHeroSculpture(canvas) {
     else if (!frozen && !rafId) rafId = requestAnimationFrame(loop);
   });
 
-  // Reading Protection: freeze WebGL rAF completely once reader scrolls into #mainFeed
-  window.addEventListener('scroll', () => {
-    const threshold = Math.max(220, canvas.clientHeight * 0.62);
-    setFrozen(window.scrollY > threshold || document.body.classList.contains('stack-open'));
-  }, { passive: true });
-
-  rafId = requestAnimationFrame(loop);
+  // Start paused until Exhibition opens
+  frozen = true;
   return { setNotes, setFrozen, renderOnce };
 }
 
@@ -385,8 +380,8 @@ export function createSculptureSpace(canvas, onHoverNote, onSelectNote) {
 
       float isHov = 1.0 - step(0.5, abs(aCluster - uHoverIdx));
       vHighlight = isHov;
-      gl_PointSize = clamp((1.7 + isHov * 1.9) * persp * uPointScale, 1.4, 7.0);
-      vAlpha = clamp((0.28 + 0.55 * isHov + 0.25 * smoothstep(3.8, 1.3, depth)), 0.12, 0.92);
+      gl_PointSize = clamp((2.4 + isHov * 2.2) * persp * uPointScale, 2.0, 8.0);
+      vAlpha = clamp((0.46 + 0.48 * isHov + 0.26 * smoothstep(3.8, 1.3, depth)), 0.28, 0.96);
     }
   `;
   const fsSrc = `
