@@ -2,7 +2,7 @@
 import { CONFIG, escapeHtml, formatDate, analyzeNote } from '../config.js';
 import { playTick, playStamp, playRatchetClick, playPaperLift } from '../sound.js';
 import { renderQuoteCardAsset } from '../poster.js';
-import { createComposerInkShader } from '../webgl/works-engines.js';
+import { createComposerInkShader } from '../works/composer-ink.js';
 import {
   storageGet, storageSet, storageRemove,
   createNoteIssue, updateNoteIssue, updateRepoDescription, uploadImageToRepo, verifyGithubToken

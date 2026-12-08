@@ -1,7 +1,7 @@
 // dia.studio Two-Stage Visual Works Exhibition Controller (Index Grid -> Full-Bleed Detail Stage)
-import { VISUAL_WORKS, escapeHtml, formatDate, analyzeNote } from '../config.js';
+import { escapeHtml, formatDate, analyzeNote } from '../config.js';
 import { playTick, playPaperLift, playPaperSettle } from '../sound.js';
-import { createHeroSculpture, createSculptureSpace, createDomainWarpStudy } from '../webgl/works-engines.js';
+import { BUILTIN_WORKS, createHeroSculpture, createSculptureSpace, createDomainWarpStudy } from '../works/index.js';
 import { renderWebGLPosterLayer } from '../poster.js';
 import { state, $, collectCitationPairs, bus } from '../store.js';
 
@@ -11,7 +11,7 @@ let warpWork = null;
 let activeWorkKey = 'curl';
 
 function getAllVisualWorks() {
-  const list = [...VISUAL_WORKS];
+  const list = [...BUILTIN_WORKS];
   // Automatically pull any GitHub Issue labeled `work` or `visual` that contains an image
   state.notes.filter((n) => !n._virtual).forEach((note) => {
     const labels = (note.labels || []).map((l) => (typeof l === 'string' ? l : l.name).toLowerCase());
