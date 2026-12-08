@@ -887,3 +887,223 @@ body.reading-sanctuary.dock-near .dock-wrap {
   opacity: 1;
   filter: none;
 }
+
+
+/* ============================================
+   V15 MAISON AVANT-GARDE — 10:1 SCALE CONTRAST, HOUSE CODE, EXPOSED STITCHES, 0ms HARD CUT & ZEN RIPPLE
+   ============================================ */
+
+/* 1. 10:1 Extreme Architectural Scale Contrast & Care-Label Telemetry */
+.maison-care-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: calc(var(--unit) * 0.75);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.maison-stitches {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.maison-stitches i {
+  display: block;
+  width: 6px;
+  height: 1.5px;
+  background: var(--ink);
+  opacity: 0.52;
+}
+.care-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums slashed-zero;
+  margin-right: auto;
+}
+.maison-matrix {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.matrix-num {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: none;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: none; /* 0ms Hard Cut Authority */
+}
+.matrix-num:hover {
+  color: var(--ink);
+}
+.matrix-num.active {
+  color: var(--ink);
+  border-color: var(--ink);
+  font-weight: 600;
+}
+
+.brand-monument {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.site-name {
+  font-size: clamp(46px, 7.6vw, 76px);
+  font-weight: 500;
+  line-height: 0.88;
+  letter-spacing: -0.055em;
+  color: var(--ink);
+  padding: 0;
+}
+.site-tagline {
+  font-size: 13.5px;
+  margin-left: 0;
+  color: var(--ink-muted);
+}
+.care-link {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: none;
+  transition: none;
+}
+.care-link:hover {
+  color: var(--ink);
+}
+
+/* 2. Exposed Raw-Cut Telemetry & Editorial Diff Strike (<del>) */
+.entry-care-code {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  opacity: 0.76;
+  margin-right: 8px;
+}
+.entry-tags {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.entry-bytes {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: var(--ink-muted);
+  opacity: 0.62;
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+.md del {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.2px;
+  text-decoration-color: var(--accent);
+  color: var(--ink-muted);
+  background: rgba(154, 107, 50, 0.08);
+  padding: 0 3px;
+  border-radius: 2px;
+}
+[data-theme="dark"] .md del {
+  background: rgba(212, 165, 106, 0.11);
+}
+
+/* Pane Spine & Header Maison House Code */
+.pane-archive-tag {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  padding: 2px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+}
+
+/* 3. Cold Authority: 0ms Hard Cut on Filter Switch & Industrial 9px Tooltips */
+.stream-wrap {
+  transition: none;
+}
+.dock-tip {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-radius: 3px;
+  transform: translateX(-50%);
+  transition: none;
+}
+.dock-btn:hover .dock-tip {
+  opacity: 1;
+  transform: translateX(-50%);
+}
+
+/* 4. Selection-as-Canvas 「同频一下」 Warm Amber Accent */
+.sel-resonate-btn {
+  color: var(--accent);
+  font-weight: 500;
+}
+.sel-resonate-btn:hover {
+  color: var(--accent);
+  background: rgba(154, 107, 50, 0.10);
+}
+[data-theme="dark"] .sel-resonate-btn:hover {
+  background: rgba(212, 165, 106, 0.14);
+}
+.toast a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  margin-left: 6px;
+}
+
+/* 5. Hidden Zen Dot-Grid Ripple Toy (Karesansui Rings) */
+.zen-ripple {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  margin-top: -12px;
+  border-radius: 50%;
+  border: 1px solid var(--ink-muted);
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  animation: zenRippleExpand 0.92s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.zen-ripple.secondary {
+  animation-delay: 0.11s;
+  animation-duration: 1.08s;
+  border-style: dashed;
+}
+.zen-ripple.amber {
+  border-color: var(--accent);
+  z-index: 98;
+}
+@keyframes zenRippleExpand {
+  0% { transform: scale(0.6); opacity: 0.52; }
+  65% { opacity: 0.16; }
+  100% { transform: scale(9.5); opacity: 0; }
+}

@@ -23,7 +23,9 @@ import {
   playShuffleRiffle,
   playKeystroke,
   playPaperLift,
-  playPaperSettle
+  playPaperSettle,
+  playZenChime,
+  playResonanceChime
 } from './sound.js';
 import {
   registerRapidAction,
@@ -100,12 +102,39 @@ const state = {
 const $ = (id) => document.getElementById(id);
 
 let toastTimer = null;
-function showToast(msg) {
+function spawnZenRipple(x, y, amber = false, deep = false) {
+  const count = deep ? 2 : 1;
+  for (let i = 0; i < count; i++) {
+    const r = document.createElement('span');
+    r.className = `zen-ripple${i === 1 ? ' secondary' : ''}${amber ? ' amber' : ''}`;
+    r.style.left = `${x}px`;
+    r.style.top = `${y}px`;
+    document.body.appendChild(r);
+    setTimeout(() => r.remove(), 1180);
+  }
+}
+
+function shortNoteHash(note) {
+  const seed = `${note.number}:${note.updated_at || note.created_at || ''}`;
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(16).slice(0, 4).toUpperCase();
+}
+
+function syncMaisonMatrix() {
+  const mat = $('maisonMatrix');
+  if (!mat) return;
+  mat.querySelectorAll('.matrix-num').forEach((b) => {
+    b.classList.toggle('active', b.getAttribute('data-matrix-maturity') === state.maturityFilter);
+  });
+}
+
+function showToast(msg, htmlMode = false) {
   const el = $('toast');
-  el.textContent = msg;
+  if (htmlMode) el.innerHTML = msg; else el.textContent = msg;
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+  toastTimer = setTimeout(() => el.classList.remove('show'), htmlMode ? 4200 : 2000);
 }
 
 // Rock-solid Clipboard Copy with textarea + execCommand fallback for restricted iframes/browsers
@@ -195,10 +224,14 @@ async function loadData() {
     const { description, notes } = await loadRepoAndIssues(state.token);
     if (description) $('nowStatusText').textContent = description;
     state.notes = notes;
-    $('syncMetaCount').textContent = `${state.notes.length} notes`;
+    $('syncMetaCount').textContent = `${String(state.notes.length).padStart(2, '0')} ARCHIVED`;
+    const tel = $('archiveTelemetry');
+    if (tel && state.notes.length) tel.textContent = `ARC—${String(state.notes.length).padStart(2, '0')} // SHA·${shortNoteHash(state.notes[0])} · RAW`;
   } catch {
     state.notes = FALLBACK_NOTES;
-    $('syncMetaCount').textContent = `${state.notes.length} notes`;
+    $('syncMetaCount').textContent = `${String(state.notes.length).padStart(2, '0')} ARCHIVED`;
+    const tel = $('archiveTelemetry');
+    if (tel && state.notes.length) tel.textContent = `ARC—${String(state.notes.length).padStart(2, '0')} // SHA·${shortNoteHash(state.notes[0])} · RAW`;
   }
   renderAll(false);
   handleHashDeepLink();
@@ -394,7 +427,10 @@ function renderFeed(flipNewNoteNum = null) {
     const hitHtml = q ? buildHitSnippet(info.plain, q) : '';
     const freshDot = info.freshInk ? `<span class="fresh-ink-dot" title="24小时内更新"></span>` : '';
     const appendBadge = note.comments ? `<span class="append-indicator" title="${note.comments} 条追记">↳ ${note.comments}</span>` : '';
-    const dateMeta = `${freshDot}${formatDate(note.created_at)}${appendBadge}`;
+    const matCode = info.maturity === 'essay' ? '03·ESY' : info.maturity === 'growing' ? '02·GRW' : '01·SPK';
+    const byteLen = new Blob([note.body || '']).size;
+    const byteStr = byteLen >= 1024 ? `${(byteLen / 1024).toFixed(1)}KB` : `${byteLen}B`;
+    const dateMeta = `${freshDot}<span class="entry-care-code">${matCode}</span>${formatDate(note.created_at)}${appendBadge}`;
     const ym = formatDate(note.created_at).slice(0, 7);
     let monthHeader = '';
     if (showMonths && ym && ym !== lastYM) {
@@ -433,11 +469,10 @@ function renderFeed(flipNewNoteNum = null) {
     return `${monthHeader}
       <article class="note-entry" id="feed-entry-${note.number}" data-open-stack="${note.number}">
         ${pencil}${innerHtml}
-        ${visibleTags.length ? `
-          <div class="entry-tags">
-            ${visibleTags.map((t) => `<button class="entry-tag-btn" data-tag="${escapeHtml(t)}">#${escapeHtml(t)}</button>`).join('')}
-          </div>
-        ` : ''}
+        <div class="entry-tags">
+          ${visibleTags.map((t) => `<button class="entry-tag-btn" data-tag="${escapeHtml(t)}">#${escapeHtml(t)}</button>`).join('')}
+          <span class="entry-bytes">NO.${String(note.number).padStart(2, '0')} · ${byteStr} · ${shortNoteHash(note)}</span>
+        </div>
       </article>
     `;
   }).join('')}</div>`;
@@ -448,18 +483,10 @@ function renderFeed(flipNewNoteNum = null) {
 }
 
 function renderAll(animateSwitch = false, flipNewNoteNum = null) {
+  syncMaisonMatrix();
   renderContextStrip();
-  if (animateSwitch) {
-    const wrap = $('streamWrap');
-    const delay = isFastCadence() ? 65 : 115;
-    wrap.classList.add('switching');
-    setTimeout(() => {
-      renderFeed(flipNewNoteNum);
-      requestAnimationFrame(() => wrap.classList.remove('switching'));
-    }, delay);
-  } else {
-    renderFeed(flipNewNoteNum);
-  }
+  // V15 Cold Authority: 0ms Hard Cut on filter/view switches
+  renderFeed(flipNewNoteNum);
 }
 
 function pulseOpenPaneIfPresent(targetNum) {
@@ -839,7 +866,7 @@ function renderStack(flipOriginRect = null) {
           <div class="pane-scroll" data-scroll-pane="${idx}">
             ${!info.isTitleless ? `<h1 class="pane-title">${escapeHtml(note.title)}</h1>` : ''}
             <div class="pane-meta">
-              <span>No.${String(note.number).padStart(2, '0')}</span>
+              <span class="pane-archive-tag">ARC—${String(note.number).padStart(2, '0')} · ${shortNoteHash(note)} · ${new Blob([note.body || '']).size}B</span>
               ${info.labels.filter((l) => l !== 'featured').map((l) => `<button class="entry-tag-btn" data-tag="${escapeHtml(l)}">#${escapeHtml(l)}</button>`).join('')}
             </div>
             <article class="md" data-selectable-note="${note.number}">${renderMarkdown(note.body, state.notes)}</article>
@@ -1397,6 +1424,47 @@ function bindEvents() {
   });
 
   $('openAboutBtn').addEventListener('click', openAboutCard);
+
+  // V15 Maison Archive Matrix (00-03) 0ms Hard Cut
+  const matEl = $('maisonMatrix');
+  if (matEl) {
+    matEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-matrix-maturity]');
+      if (!btn) return;
+      const val = btn.getAttribute('data-matrix-maturity');
+      const dockBtn = $('dockSegment').querySelector(`[data-maturity="${val}"]`);
+      if (dockBtn) dockBtn.click();
+    });
+  }
+
+  // V15 Hidden Zen Dot-Grid Ripple Toy (Blank Space Click / Long-Press)
+  let zenPressTimer = null;
+  let zenDeepTriggered = false;
+  let zenStartX = 0, zenStartY = 0;
+  document.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    if (e.target.closest('.note-entry, .masthead, .dock, .pane, .modal-card, .cmdk-card, .composer-drawer, .vernier-rail, .selection-chip, .path-trail, .active-context, button, a, input, textarea')) return;
+    zenStartX = e.clientX;
+    zenStartY = e.clientY;
+    zenDeepTriggered = false;
+    clearTimeout(zenPressTimer);
+    zenPressTimer = setTimeout(() => {
+      zenDeepTriggered = true;
+      spawnZenRipple(zenStartX, zenStartY, false, true);
+      playZenChime(zenStartX / Math.max(1, window.innerWidth), true);
+    }, 320);
+  });
+  document.addEventListener('pointerup', (e) => {
+    clearTimeout(zenPressTimer);
+    if (zenDeepTriggered) { zenDeepTriggered = false; return; }
+    if (e.button !== 0) return;
+    if (e.target.closest('.note-entry, .masthead, .dock, .pane, .modal-card, .cmdk-card, .composer-drawer, .vernier-rail, .selection-chip, .path-trail, .active-context, button, a, input, textarea')) return;
+    if (Math.hypot(e.clientX - zenStartX, e.clientY - zenStartY) > 10) return;
+    if (window.getSelection && window.getSelection().toString().trim().length > 0) return;
+    spawnZenRipple(e.clientX, e.clientY, false, false);
+    playZenChime(e.clientX / Math.max(1, window.innerWidth), false);
+  });
+  document.addEventListener('pointercancel', () => clearTimeout(zenPressTimer));
   $('homeResetBtn').addEventListener('click', () => {
     registerRapidAction(); playSegmentDetent(0);
     state.maturityFilter = 'all'; state.activeTag = null; state.searchQuery = ''; state.monographMode = false;
@@ -1450,6 +1518,21 @@ function bindEvents() {
     morphButtonText(e.currentTarget, '已复制', 700);
     copyText(`> ${state.selectedQuoteText}\n\n— [${title}](${url})`, '', true);
     setTimeout(() => { hideSelectionChip(); window.getSelection().removeAllRanges(); }, 620);
+  });
+
+  $('selResonateBtn').addEventListener('click', (e) => {
+    const btn = e.currentTarget;
+    const rect = btn.getBoundingClientRect();
+    spawnZenRipple(rect.left + rect.width / 2, rect.top + rect.height / 2, true, true);
+    playResonanceChime();
+    const num = state.selectedQuoteSourceNum;
+    const quote = state.selectedQuoteText;
+    const prefill = `> ${quote}\n\n看到这句很有共鸣：`;
+    copyText(prefill, '', true);
+    morphButtonText(btn, '已同频', 900);
+    const issueUrl = `https://github.com/${CONFIG.owner}/${CONFIG.repo}/issues/${num}#new_comment_field`;
+    showToast(`已复制这句引文，想聊两句？<a href="${issueUrl}" target="_blank" rel="noopener">去 #${num} 留个暗号 ↗</a>`, true);
+    setTimeout(() => { hideSelectionChip(); window.getSelection().removeAllRanges(); }, 760);
   });
 
   $('selCardBtn').addEventListener('click', async () => {

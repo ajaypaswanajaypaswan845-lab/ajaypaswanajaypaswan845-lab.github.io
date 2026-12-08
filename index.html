@@ -27,16 +27,26 @@
 
   <div class="shell">
     <header class="masthead">
+      <div class="maison-care-strip">
+        <span class="maison-stitches" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="care-label" id="archiveTelemetry">ARC // RAW · WORKING IN PUBLIC</span>
+        <div class="maison-matrix" id="maisonMatrix" aria-label="档案成熟度编码">
+          <button type="button" class="matrix-num active" data-matrix-maturity="all" title="00 · 全部">00</button>
+          <button type="button" class="matrix-num" data-matrix-maturity="spark" title="01 · 碎片">01</button>
+          <button type="button" class="matrix-num" data-matrix-maturity="growing" title="02 · 生长中">02</button>
+          <button type="button" class="matrix-num" data-matrix-maturity="essay" title="03 · 成型">03</button>
+        </div>
+      </div>
       <div class="brand-line">
-        <div style="display:flex;align-items:baseline;flex-wrap:wrap;">
-          <button class="site-name" id="homeResetBtn">Notes</button>
+        <div class="brand-monument">
+          <button class="site-name" id="homeResetBtn">NOTES</button>
           <span class="site-tagline">working in public</span>
           <span class="writing-badge"><span class="writing-dot"></span>writing</span>
         </div>
         <div class="masthead-right">
-          <button class="text-btn" id="openAboutBtn" title="关于这个花园与我">关于</button>
-          <a class="gh-subtle" href="https://github.com/ajaypaswanajaypaswan845-lab/ajaypaswanajaypaswan845-lab.github.io" target="_blank" rel="noopener" id="syncMeta">
-            <span id="syncMetaCount">GitHub</span><svg class="ext-arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg>
+          <button class="care-link" id="openAboutBtn" title="关于这个花园与我">ABOUT</button>
+          <a class="gh-subtle care-link" href="https://github.com/ajaypaswanajaypaswan845-lab/ajaypaswanajaypaswan845-lab.github.io" target="_blank" rel="noopener" id="syncMeta">
+            <span id="syncMetaCount">ARCHIVE</span><svg class="ext-arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5 8.5 3.5M4.5 3.5h4v4"/></svg>
           </a>
         </div>
       </div>
@@ -76,6 +86,8 @@
     <button class="sel-btn" id="selCopyBtn">复制引用</button>
     <span class="sel-sep"></span>
     <button class="sel-btn" id="selCardBtn">摘录卡片</button>
+    <span class="sel-sep"></span>
+    <button class="sel-btn sel-resonate-btn" id="selResonateBtn">同频一下</button>
   </div>
 
   <!-- Keycap HUD -->

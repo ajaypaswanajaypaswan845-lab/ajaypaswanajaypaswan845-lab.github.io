@@ -157,3 +157,58 @@ export function playPaperSettle() {
   if (!soundEnabled) return;
   playNoiseSweep(1100, 340, 0.055, 0.032, 'lowpass');
 }
+
+
+// V15 Hidden Zen Dot-Grid Pentatonic Marimba / Overtone Chime
+export function playZenChime(xRatio = 0.5, isDeep = false) {
+  const ctx = ensureContext();
+  if (!ctx) return;
+  const scale = isDeep ? [293.66, 349.23, 392.00, 440.00, 523.25] : [587.33, 698.46, 783.99, 880.00, 1046.50, 1174.66];
+  const idx = Math.max(0, Math.min(scale.length - 1, Math.floor(xRatio * scale.length)));
+  const f = scale[idx];
+  const now = ctx.currentTime;
+
+  const osc1 = ctx.createOscillator();
+  const osc2 = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc1.type = 'sine';
+  osc2.type = 'triangle';
+  osc1.frequency.setValueAtTime(f, now);
+  osc2.frequency.setValueAtTime(f * 2, now);
+
+  const g2 = ctx.createGain();
+  g2.gain.setValueAtTime(0.14, now);
+  osc2.connect(g2);
+  g2.connect(gain);
+  osc1.connect(gain);
+
+  const dur = isDeep ? 0.68 : 0.42;
+  const vol = isDeep ? 0.042 : 0.028;
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(vol, now + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+  gain.connect(ctx.destination);
+  osc1.start(now); osc2.start(now);
+  osc1.stop(now + dur + 0.02); osc2.stop(now + dur + 0.02);
+}
+
+// V15 Selection Resonance Two-Note Overtone
+export function playResonanceChime() {
+  const ctx = ensureContext();
+  if (!ctx) return;
+  [587.33, 880.00].forEach((f, i) => {
+    const now = ctx.currentTime + i * 0.065;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(f, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.032, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.52);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.55);
+  });
+}
