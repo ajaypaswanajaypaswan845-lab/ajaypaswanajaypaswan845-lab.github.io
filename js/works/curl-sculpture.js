@@ -17,9 +17,9 @@ export const CURL_WORK_META = {
    1. HERO PARTICLE SCULPTURE (Onformative Curl-Noise Molecular Cloud)
    ============================================ */
 export function createHeroSculpture(canvas) {
-  if (!canvas) return { setNotes() {}, destroy() {} };
+  if (!canvas) return { setNotes() {}, setFrozen() {}, renderOnce() {}, destroy() {} };
   const gl = canvas.getContext('webgl', { alpha: true, antialias: true, powerPreference: 'low-power' });
-  if (!gl) return { setNotes() {}, destroy() {} };
+  if (!gl) return { setNotes() {}, setFrozen() {}, renderOnce() {}, destroy() {} };
 
   const vsSrc = `
     precision mediump float;
@@ -105,7 +105,7 @@ export function createHeroSculpture(canvas) {
 
   const prog = createProgram(gl, vsSrc, fsSrc);
   const lineProg = createProgram(gl, lineVsSrc, lineFsSrc);
-  if (!prog || !lineProg) return { setNotes() {}, destroy() {} };
+  if (!prog || !lineProg) return { setNotes() {}, setFrozen() {}, renderOnce() {}, destroy() {} };
 
   const posBuf = gl.createBuffer();
   const clusterBuf = gl.createBuffer();
