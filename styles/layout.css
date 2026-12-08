@@ -441,3 +441,150 @@ mark.hit { background: var(--mark-bg); color: var(--ink); padding: 0 2px; border
     transparent 72%
   );
 }
+
+
+/* ============================================
+   V18 WEBGL HERO SCULPTURE, 3D SPACE & COMPOSER INK SHADER
+   ============================================ */
+.hero-stage {
+  position: relative;
+  min-height: 74vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  margin-bottom: calc(var(--unit) * 2.5);
+  padding-bottom: calc(var(--unit) * 1.5);
+}
+.hero-sculpture-canvas {
+  position: absolute;
+  inset: -48px -180px 0 -180px;
+  width: calc(100% + 360px);
+  height: calc(100% + 48px);
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 0.6s var(--spring-css), filter 0.6s var(--spring-css);
+}
+.hero-sculpture-canvas.frozen {
+  opacity: 0.22;
+  filter: blur(4px);
+}
+@media (max-width: 980px) {
+  .hero-sculpture-canvas {
+    inset: -24px -24px 0 -24px;
+    width: calc(100% + 48px);
+  }
+}
+.hero-stage .masthead {
+  position: relative;
+  z-index: 2;
+  margin-bottom: 0;
+}
+.hero-scroll-cue {
+  position: relative;
+  z-index: 2;
+  align-self: flex-start;
+  background: none;
+  border: none;
+  padding: 6px 0;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  color: var(--ink-muted);
+  cursor: pointer;
+  opacity: 0.72;
+  transition: opacity 0.2s, color 0.2s;
+}
+.hero-scroll-cue:hover {
+  opacity: 1;
+  color: var(--ink);
+}
+
+/* Full-Screen 360° 3D Sculpture Space */
+.sculpture-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 82;
+  background: var(--bg);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.34s var(--spring-css), visibility 0s linear 0.34s;
+}
+.sculpture-overlay.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.34s var(--spring-css), visibility 0s;
+}
+.sculpture-space-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+.sculpture-space-canvas:active {
+  cursor: grabbing;
+}
+.sculpture-hud-top {
+  position: fixed;
+  top: 20px;
+  left: 28px;
+  right: 28px;
+  z-index: 84;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.sculpture-hud-top button {
+  pointer-events: auto;
+}
+.sculpture-placard {
+  position: fixed;
+  right: 28px;
+  bottom: 92px;
+  width: min(300px, calc(100vw - 56px));
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: var(--bg-glass-strong);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-float);
+  backdrop-filter: blur(12px) saturate(1.35);
+  -webkit-backdrop-filter: blur(12px) saturate(1.35);
+  z-index: 84;
+  pointer-events: none;
+}
+.placard-title {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--ink);
+  margin: 6px 0;
+  line-height: 1.45;
+}
+.placard-excerpt {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Composer Real-Time GLSL Fluid Ink Canvas */
+.composer-shader-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.42;
+}
+.composer-head,
+.composer-body,
+.composer-foot {
+  position: relative;
+  z-index: 1;
+}

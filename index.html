@@ -27,7 +27,9 @@
   <div class="vernier-label" id="vernierLabel"></div>
 
   <div class="shell">
-    <header class="masthead">
+    <section class="hero-stage" id="heroStage">
+      <canvas class="hero-sculpture-canvas" id="heroSculptureCanvas" aria-hidden="true"></canvas>
+      <header class="masthead">
       <div class="maison-care-strip">
         <span class="maison-stitches" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
         <span class="care-label" id="archiveTelemetry">ARC // RAW · WORKING IN PUBLIC</span>
@@ -55,7 +57,9 @@
         <span id="nowStatusText">正在用这个页面做日常思考沉淀，顺便等几个同频的人。</span>
         <button class="now-edit-btn" id="editNowBtn">修改</button>
       </p>
-    </header>
+      </header>
+      <button type="button" class="hero-scroll-cue" id="heroScrollCue">↓ SCROLL TO ARCHIVE</button>
+    </section>
 
     <div class="active-context" id="activeContext">
       <span id="activeFilterText" style="color:var(--ink);"></span>
@@ -149,6 +153,24 @@
     </div>
   </div>
 
+
+  <!-- V18 Full-Screen 360° 3D Interactive Thought Sculpture Space -->
+  <div class="sculpture-overlay" id="sculptureOverlay" aria-hidden="true">
+    <canvas class="sculpture-space-canvas" id="sculptureSpaceCanvas"></canvas>
+    <div class="sculpture-hud-top">
+      <span class="care-label">3D THOUGHT SCULPTURE // DRAG TO ORBIT · WHEEL TO ZOOM</span>
+      <div style="display:flex;align-items:center;gap:14px;">
+        <button type="button" class="care-link" id="sculptureRandomJumpBtn">随机跳入一篇 ↗</button>
+        <button type="button" class="care-link" id="closeSculptureBtn">退出 ESC</button>
+      </div>
+    </div>
+    <aside class="sculpture-placard" id="sculpturePlacard">
+      <div class="care-label" id="placardCode">HOVER A NEBULA</div>
+      <div class="placard-title" id="placardTitle">拖动旋转 360° 思维星云</div>
+      <div class="placard-excerpt" id="placardExcerpt">将光标停在任意翻涌的粒子簇上，即可预览对应笔记并点击进入阅读。</div>
+    </aside>
+  </div>
+
   <!-- Cmd+K Palette -->
   <div class="cmdk-overlay" id="cmdkOverlay">
     <div class="cmdk-card">
@@ -163,6 +185,7 @@
 
   <!-- Floating Glass Side Composer -->
   <aside class="composer-drawer" id="composerDrawer" aria-hidden="true">
+    <canvas class="composer-shader-canvas" id="composerShaderCanvas" aria-hidden="true"></canvas>
     <div class="composer-head">
       <span id="composerModeLabel">新笔记</span>
       <button class="text-btn" id="closeComposerBtn">收起</button>

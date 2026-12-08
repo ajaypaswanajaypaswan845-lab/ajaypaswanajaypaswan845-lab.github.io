@@ -1,3 +1,4 @@
+import { renderWebGLPosterLayer } from './webgl.js';
 // Memory-Optimized Physics Engine + Letterpress Quote Card (3 Paper Stocks + Blob Copy)
 export function prefersReducedMotion() {
   return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -469,9 +470,9 @@ export function renderQuoteCardAsset(quoteText, noteNum, dateStr, stock = 'cream
     const clauses = Math.max(1, (quoteText.match(/[，。、；：！？,.;:!?—]/g) || []).length + 1);
 
     const canvas = document.createElement('canvas');
-    const W = 920, padX = 84, maxW = W - padX * 2;
+    const W = 1080, padX = 96, maxW = W - padX * 2;
     const ctx = canvas.getContext('2d');
-    ctx.font = '400 31px "Newsreader", "Songti SC", Georgia, serif';
+    ctx.font = '400 36px "Newsreader", "Songti SC", Georgia, serif';
 
     const lines = [];
     let line = '';
@@ -483,13 +484,19 @@ export function renderQuoteCardAsset(quoteText, noteNum, dateStr, stock = 'cream
     }
     if (line) lines.push(line);
 
-    const lineH = 52;
-    const H = Math.max(480, 280 + lines.length * lineH);
+    const lineH = 60;
+    const H = Math.max(1350, 560 + lines.length * lineH);
     canvas.width = W; canvas.height = H;
 
-    // 1. Paper Base + Seeded Organic Paper Fibers (Unique per Specimen)
-    ctx.fillStyle = p.bg;
-    ctx.fillRect(0, 0, W, H);
+    // 1. Museum-Grade Offscreen WebGL Domain-Warping Fluid & Topographic Contour Base
+    const glPoster = renderWebGLPosterLayer(W, H, quoteText, noteNum, stock);
+    if (glPoster && glPoster.canvas) {
+      ctx.drawImage(glPoster.canvas, 0, 0);
+      glPoster.canvas.width = 0; glPoster.canvas.height = 0;
+    } else {
+      ctx.fillStyle = p.bg;
+      ctx.fillRect(0, 0, W, H);
+    }
     ctx.strokeStyle = p.fiber;
     ctx.lineWidth = 1;
     const fiberCount = 65 + Math.min(90, quoteText.length);
@@ -555,13 +562,14 @@ export function renderQuoteCardAsset(quoteText, noteNum, dateStr, stock = 'cream
     ctx.font = '400 13px "JetBrains Mono", monospace';
     ctx.fillText(numStr, padX, 82);
 
-    // 5. Quote Vertical Rule & Body
+    // 5. Quote Vertical Rule & Body Positioned in Serene Lower-Left Museum Negative Space
+    const textStartY = Math.max(440, H - 220 - lines.length * lineH);
     ctx.fillStyle = p.accent;
-    ctx.fillRect(padX - 24, 134, 2, Math.max(40, lines.length * lineH - 12));
+    ctx.fillRect(padX - 28, textStartY - 34, 2.5, Math.max(44, lines.length * lineH - 8));
 
     ctx.fillStyle = p.ink;
-    ctx.font = '400 31px "Newsreader", "Songti SC", Georgia, serif';
-    lines.forEach((l, i) => ctx.fillText(l, padX, 166 + i * lineH));
+    ctx.font = '400 36px "Newsreader", "Songti SC", Georgia, serif';
+    lines.forEach((l, i) => ctx.fillText(l, padX, textStartY + i * lineH));
 
     // 6. Bottom Colophon (Text Metrics + Date + Domain)
     ctx.fillStyle = p.muted;

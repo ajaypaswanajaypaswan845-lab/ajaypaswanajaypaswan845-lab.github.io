@@ -64,6 +64,11 @@ import {
   uploadImageToRepo,
   verifyGithubToken
 } from './github.js';
+import {
+  createHeroSculpture,
+  createSculptureSpace,
+  createComposerInkShader
+} from './webgl.js';
 
 function loadSessionReadSet() {
   try {
@@ -101,6 +106,9 @@ const state = {
 };
 
 const $ = (id) => document.getElementById(id);
+let heroSculpture = null;
+let sculptureSpace = null;
+let composerShader = null;
 
 let toastTimer = null;
 function spawnZenRipple(x, y, amber = false, deep = false) {
@@ -334,6 +342,7 @@ function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
   storageSet('notes_theme', theme);
   applyContinuousSolarLight();
+  if (heroSculpture) heroSculpture.renderOnce();
 }
 
 function initSound() {
@@ -351,6 +360,35 @@ function updateSoundButtonUI() {
   $('dockSoundTip').textContent = on ? '触觉微音效：开' : '触觉微音效：关';
 }
 
+function collectCitationPairs() {
+  const valid = state.notes.filter((n) => !n._virtual);
+  const pairs = [];
+  valid.forEach((n) => {
+    const lks = findNoteLinks(n, valid);
+    lks.outbound.forEach((t) => pairs.push([n.number, t.number]));
+  });
+  return pairs;
+}
+
+function openSculptureOverlay() {
+  const ov = $('sculptureOverlay');
+  if (!ov || !sculptureSpace) return;
+  closeStack(true);
+  ov.classList.add('open');
+  ov.setAttribute('aria-hidden', 'false');
+  if (heroSculpture) heroSculpture.setFrozen(true);
+  sculptureSpace.open(state.notes, collectCitationPairs());
+}
+
+function closeSculptureOverlay() {
+  const ov = $('sculptureOverlay');
+  if (!ov) return;
+  ov.classList.remove('open');
+  ov.setAttribute('aria-hidden', 'true');
+  if (sculptureSpace) sculptureSpace.close();
+  if (heroSculpture) heroSculpture.setFrozen(window.scrollY > 220);
+}
+
 async function loadData() {
   try {
     const { description, notes } = await loadRepoAndIssues(state.token);
@@ -366,6 +404,7 @@ async function loadData() {
     if (tel && state.notes.length) tel.textContent = `ARC—${String(state.notes.length).padStart(2, '0')} // SHA·${shortNoteHash(state.notes[0])} · ${state.solarTag || 'SOL'}`;
   }
   renderAll(false);
+  if (heroSculpture) heroSculpture.setNotes(state.notes, collectCitationPairs());
   handleHashDeepLink();
 }
 
@@ -1442,6 +1481,7 @@ function openComposer(noteToEdit = null, prefillBody = null) {
     if (prefillBody) saveDraftLocally();
   }
   $('composerDrawer').classList.add('open');
+  if (composerShader) composerShader.start((editingNum || Date.now() % 97) * 0.17);
   $('composerDrawer').setAttribute('aria-hidden', 'false');
   document.body.classList.add('composer-open');
   setTimeout(() => { const ta = $('composerContent'); ta.focus(); ta.selectionStart = ta.selectionEnd = ta.value.length; }, 140);
@@ -1638,7 +1678,7 @@ function bindEvents() {
   $('inlineMonographBtn').addEventListener('click', () => { playTick(1600); state.monographMode = !state.monographMode; renderAll(true); });
 
   $('dockSearchBtn').addEventListener('click', openCmdk);
-  $('dockRandomBtn').addEventListener('click', runRandomShuffleRitual);
+  $('dockRandomBtn').addEventListener('click', () => { playPaperLift(); openSculptureOverlay(); });
   $('dockThemeBtn').addEventListener('click', (e) => {
     playTick(1500);
     const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
@@ -1742,9 +1782,11 @@ function bindEvents() {
   ['composerTitle', 'composerContent', 'composerTags'].forEach((id) => $(id).addEventListener('input', saveDraftLocally));
   $('composerContent').addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); publishNote(); return; }
+    if (composerShader) composerShader.pulse(e.key === 'Backspace' ? 0.9 : 0.55, $('composerContent').value.length, e.key === 'Backspace');
     if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.length === 1) playKeystroke(e.key.charCodeAt(0));
   });
-  $('composerTitle').addEventListener('keydown', (e) => { if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.length === 1) playKeystroke(e.key.charCodeAt(0)); });
+  $('composerTitle').addEventListener('keydown', (e) => { if (composerShader) composerShader.pulse(e.key === 'Backspace' ? 0.9 : 0.55, $('composerContent').value.length, e.key === 'Backspace');
+    if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.length === 1) playKeystroke(e.key.charCodeAt(0)); });
   $('composerContent').addEventListener('paste', (e) => {
     const items = e.clipboardData && e.clipboardData.items;
     if (!items) return;
@@ -1766,7 +1808,7 @@ function bindEvents() {
 
     if (e.key === 'Escape') {
       registerRapidAction(); flashKeycapHUD($('keycapHud'), 'ESC');
-      closeCmdk(); closeComposer(); hideSelectionChip(); closeQuoteModal();
+      closeCmdk(); closeComposer(); hideSelectionChip(); closeQuoteModal(); closeSculptureOverlay();
       $('authModal').classList.remove('open'); $('nowModal').classList.remove('open');
       if (state.paneStack.length === 1) closeStack(false);
       else if (state.paneStack.length > 1) {
@@ -1836,6 +1878,33 @@ function bindEvents() {
 
 // Boot
 initPenSpotlight($('penSpotlight'));
+heroSculpture = createHeroSculpture($('heroSculptureCanvas'));
+sculptureSpace = createSculptureSpace(
+  $('sculptureSpaceCanvas'),
+  (note) => {
+    if (!note) {
+      $('placardCode').textContent = 'HOVER A NEBULA';
+      $('placardTitle').textContent = '拖动旋转 360° 思维星云';
+      $('placardExcerpt').textContent = '将光标停在任意翻涌的粒子簇上，即可预览对应笔记并点击进入阅读。';
+      return;
+    }
+    const info = analyzeNote(note);
+    $('placardCode').textContent = `ARC—${String(note.number).padStart(2, '0')} · ${formatDate(note.created_at)}`;
+    $('placardTitle').textContent = info.displayTitle;
+    $('placardExcerpt').textContent = info.plain.slice(0, 120);
+  },
+  (note) => {
+    closeSculptureOverlay();
+    openStackWith(note.number, null);
+  }
+);
+composerShader = createComposerInkShader($('composerShaderCanvas'));
+const heroCue = $('heroScrollCue');
+if (heroCue) heroCue.addEventListener('click', () => { const f = $('mainFeed'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+const closeSc = $('closeSculptureBtn');
+if (closeSc) closeSc.addEventListener('click', closeSculptureOverlay);
+const jumpSc = $('sculptureRandomJumpBtn');
+if (jumpSc) jumpSc.addEventListener('click', () => { closeSculptureOverlay(); runRandomShuffleRitual(); });
 initTheme();
 initSound();
 applyWriterMode(storageGet('gh_writer_token', ''));
